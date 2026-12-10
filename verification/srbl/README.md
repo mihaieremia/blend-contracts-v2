@@ -22,3 +22,5 @@ Run `make` to prepare the upstream Wasm artifacts, then `cargo test --locked -p 
 - The pool's additional Cargo dependencies require a custom audit crate. The factory scaffold starts without one, then extraction reports unsupported SDK calls including `deploy_v2` and optimized storage unwraps.
 - Codex drafted the guard specification. Its first proof session exhausted the allowed tactics before handling the Aeneas bind. After a hand-written normalization step, Codex supplied `omega` to finish the signed arithmetic goal.
 - The source-linked proof and Wasm regression run independently. `srbl verify` passed the 334 native pool tests and rebuilt the pool Wasm. It stopped before the regression because the command expects a `wasm-regression` feature in the pool package, and Blend keeps its integration tests in `test-suites`. The full pool still needs extraction models for its host calls.
+
+[Coverage across the Blend audit](coverage.md)
