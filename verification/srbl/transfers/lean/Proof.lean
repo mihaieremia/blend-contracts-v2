@@ -490,6 +490,316 @@ theorem submit_allowance_journal_exact {p : Env} {owner spender receiver : Party
   rw [allowance_emission_exact] at emission
   simpa [List.nil_append, Std.bind_pure] using emission
 
+/-- Only fields read by the extracted transfer helpers are relevant to journal creation. -/
+private def journalInput (pool : Party) (actions : Actions) : Env where
+  sdk := ()
+  pool := pool
+  batch := actions
+  positions_count_before := 0#u32
+  positions_count_after := 0#u32
+  ttl_ok := false
+  validation_ok := false
+  storage_ok := false
+
+/-- Invoke the extracted transfer helper on the already prepared action batch.
+The caller supplies the dispatch flag and parties, independent of the legacy endpoint projection. -/
+def buildJournal (pool : Party) (actions : Actions) (spender receiver : Party)
+    (allowance : Bool) : Result (List TokenCall) :=
+  if allowance then handle_transfer_with_allowance [] (journalInput pool actions) actions spender receiver
+  else handle_transfers [] (journalInput pool actions) actions spender receiver
+
+theorem prepared_direct_journal (pool : Party) (actions : Actions) (spender receiver : Party) :
+    buildJournal pool actions spender receiver false =
+      ok (actions.spender_transfer.map (fun entry => TokenCall.Direct entry.1 spender pool entry.2) ++
+          actions.pool_transfer.map (fun entry => TokenCall.Direct entry.1 pool receiver entry.2)) := by
+  simp [buildJournal, direct_journal_exact, journalInput]
+
+/-- The selected allowance helper depends on the token maps, contract identity, and parties. -/
+theorem allowance_journal_from_actions (journal : List TokenCall) (p : Env) (actions : Actions)
+    (spender receiver : Party) :
+    handle_transfer_with_allowance journal p actions spender receiver = (do
+      let debits ← handle_transfer_with_allowance_loop0 actions.spender_transfer []
+      let net ← handle_transfer_with_allowance_loop1 actions.pool_transfer debits
+      let calls ← callsForNet p.pool spender receiver net
+      ok (journal ++ calls)) := by
+  simp [handle_transfer_with_allowance, soroban_sdk_aeneas_shim.Map.new,
+    soroban_sdk_aeneas_shim.Map.iter, allowance_emission_exact]
+
+/-- The extracted allowance emitter consumes the exact checked net produced by the source loops. -/
+theorem prepared_allowance_journal (pool : Party) (actions : Actions) (spender receiver : Party) :
+    buildJournal pool actions spender receiver true = (do
+      let debits ← handle_transfer_with_allowance_loop0 actions.spender_transfer []
+      let net ← handle_transfer_with_allowance_loop1 actions.pool_transfer debits
+      callsForNet pool spender receiver net) := by
+  simp [buildJournal, allowance_journal_from_actions, journalInput, Std.bind_pure]
+
+/-- When preparation and endpoint prechecks succeed, the extracted direct wrapper uses the
+journal produced from the prepared gross actions. -/
+theorem submit_matches_prepared_journal (p : Env) (owner spender receiver : Party)
+    (requests : List Request) (ownerOutside : owner ≠ p.pool) (spenderOutside : spender ≠ p.pool)
+    (receiverOutside : receiver ≠ p.pool) (ttl : p.ttl_ok = true) (valid : p.validation_ok = true)
+    (canStore : p.storage_ok = true) :
+    submit [] p owner spender receiver requests = (do
+      let calls ← buildJournal p.pool p.batch spender receiver false
+      ok (p.positions_count_after, calls)) := by
+  rw [submit_journal_exact _ _ _ _ _ ownerOutside spenderOutside receiverOutside ttl valid canStore]
+  simp [prepared_direct_journal]
+
+/-- Under the same source prechecks, the allowance wrapper uses the prepared net journal. -/
+theorem submit_allowance_matches_prepared_journal (p : Env) (owner spender receiver : Party)
+    (requests : List Request) (ownerOutside : owner ≠ p.pool) (spenderOutside : spender ≠ p.pool)
+    (receiverOutside : receiver ≠ p.pool) (ttl : p.ttl_ok = true) (valid : p.validation_ok = true)
+    (canStore : p.storage_ok = true) :
+    submit_with_allowance [] p owner spender receiver requests = (do
+      let calls ← buildJournal p.pool p.batch spender receiver true
+      ok (p.positions_count_after, calls)) := by
+  rw [submit_allowance_dispatch _ _ _ _ _ ownerOutside spenderOutside receiverOutside ttl valid canStore]
+  simp [allowance_journal_from_actions, prepared_allowance_journal, Std.bind_pure, Std.bind_assoc]
+
+/-- Run the extracted dispatch and the SAC replay against the caller's common ledger state. -/
+def settlePrepared (env : EnvState) (actions : Actions) (spender receiver : Party)
+    (allowance : Bool) : Result EnvState := do
+  let calls ← buildJournal env.ctx.contractId actions spender receiver allowance
+  let next ← HostBridge.liftHost (replay env.ctx calls env.state)
+  ok { env with state := next }
+
+theorem settlePrepared_success {env next : EnvState} {actions : Actions} {spender receiver : Party}
+    {allowance : Bool} (success : settlePrepared env actions spender receiver allowance = ok next) :
+    ∃ calls, buildJournal env.ctx.contractId actions spender receiver allowance = ok calls ∧
+      replay env.ctx calls env.state = .ok next.state ∧ next.ctx = env.ctx := by
+  unfold settlePrepared at success
+  obtain ⟨calls, hj, hs⟩ := ResultLemmas.bind_eq_ok success
+  obtain ⟨state, hr, hnext⟩ := ResultLemmas.bind_eq_ok hs
+  have heq := Result.ok_injective hnext
+  subst next
+  exact ⟨calls, hj, HostBridge.liftHost_ok_iff.mp hr, rfl⟩
+
+theorem settlePrepared_conserves {env next : EnvState} {actions : Actions} {spender receiver : Party}
+    {allowance : Bool} {parties : List Party} (token : Party) (distinct : parties.Nodup)
+    (closed : ∀ calls, buildJournal env.ctx.contractId actions spender receiver allowance = ok calls →
+      Closed parties calls)
+    (success : settlePrepared env actions spender receiver allowance = ok next) :
+    sumBalances token next.state.store parties = sumBalances token env.state.store parties := by
+  obtain ⟨calls, hj, hr, _⟩ := settlePrepared_success success
+  exact replay_conserves token distinct (closed calls hj) hr
+
+/-- The token contract addressed by a transfer journal entry. -/
+def tokenOf : TokenCall → Party
+  | .Direct token _ _ _ => token
+  | .WithAllowance token _ _ _ _ => token
+
+abbrev LedgerSlot := Storage.Slot Auth.ContractId RuntimeVal
+
+/-- A non-temporary slot disjoint from the persistent balance keys the journal can access. -/
+def JournalDisjoint (slot : LedgerSlot) (calls : List TokenCall) : Prop :=
+  ∀ call ∈ calls, ∀ owner, slot ≠ ⟨tokenOf call, .persistent, SacContractBalance.key owner⟩
+
+private theorem runCall_frame {ctx : LedgerState.Context} {call : TokenCall}
+    {st next : LedgerState.State} (slot : LedgerSlot) (notTemporary : slot.durability ≠ .temporary)
+    (disjoint : ∀ owner, slot ≠ ⟨tokenOf call, .persistent, SacContractBalance.key owner⟩)
+    (success : runCall ctx call st = .ok next) : next.store slot = st.store slot := by
+  have run := runCall_elim success
+  cases call with
+  | Direct token sender receiver amount =>
+    exact CrossContract.nestedSacTransfer_preserves_non_sac_slots run slot notTemporary disjoint
+  | WithAllowance token spender owner receiver amount =>
+    exact CrossContract.nestedSacTransferFrom_preserves_non_sac_slots run slot notTemporary disjoint
+
+/-- Successful SAC journal replay does not change a disjoint non-temporary ledger slot. -/
+theorem replay_frame {ctx : LedgerState.Context} {calls : List TokenCall}
+    {st next : LedgerState.State} (slot : LedgerSlot) (notTemporary : slot.durability ≠ .temporary)
+    (disjoint : JournalDisjoint slot calls) (success : replay ctx calls st = .ok next) :
+    next.store slot = st.store slot := by
+  induction calls generalizing st with
+  | nil =>
+    cases success
+    rfl
+  | cons head tail ih =>
+    cases one : runCall ctx head st with
+    | error err =>
+      rw [replay, one] at success
+      change Except.error err = Except.ok next at success
+      contradiction
+    | ok middle =>
+      have rest : replay ctx tail middle = .ok next := by
+        rw [replay, one] at success
+        exact success
+      exact (ih (fun call mem => disjoint call (by simp [mem])) rest).trans
+        (runCall_frame slot notTemporary (disjoint head (by simp)) one)
+
+/-- The framed contract does not occur as an asset key in either prepared action map. -/
+def ActionsAwayFrom (actions : Actions) (otherContract : Party) : Prop :=
+  (∀ entry ∈ actions.spender_transfer, entry.1 ≠ otherContract) ∧
+  (∀ entry ∈ actions.pool_transfer, entry.1 ≠ otherContract)
+
+private def MapAwayFrom (entries : AmountMap) (otherContract : Party) : Prop :=
+  ∀ entry ∈ entries, entry.1 ≠ otherContract
+
+private theorem putAmount_away {entries : AmountMap} {token otherContract : Party}
+    (value : Std.I128) (away : MapAwayFrom entries otherContract) (different : token ≠ otherContract) :
+    MapAwayFrom (putAmount entries token value) otherContract := by
+  intro entry mem
+  simp only [putAmount, List.mem_cons, List.mem_filter] at mem
+  rcases mem with rfl | ⟨present, _⟩
+  · exact different
+  · exact away entry present
+
+private theorem netDebits_away {entries initial output : AmountMap} {otherContract : Party}
+    (entriesAway : MapAwayFrom entries otherContract) (initialAway : MapAwayFrom initial otherContract)
+    (success : handle_transfer_with_allowance_loop0 entries initial = ok output) :
+    MapAwayFrom output otherContract := by
+  induction entries generalizing initial with
+  | nil =>
+    unfold handle_transfer_with_allowance_loop0 at success
+    rw [loop] at success
+    simp [handle_transfer_with_allowance_loop0.body,
+      soroban_sdk_aeneas_shim.VecIter.Insts.CoreIterTraitsIteratorIterator.next] at success
+    subst output
+    exact initialAway
+  | cons head tail ih =>
+    obtain ⟨token, value⟩ := head
+    rw [subtractStep] at success
+    obtain ⟨updated, _, rest⟩ := ResultLemmas.bind_eq_ok success
+    exact ih (fun entry mem => entriesAway entry (by simp [mem]))
+      (putAmount_away updated initialAway (entriesAway (token, value) (by simp))) rest
+
+private theorem netCredits_away {entries initial output : AmountMap} {otherContract : Party}
+    (entriesAway : MapAwayFrom entries otherContract) (initialAway : MapAwayFrom initial otherContract)
+    (success : handle_transfer_with_allowance_loop1 entries initial = ok output) :
+    MapAwayFrom output otherContract := by
+  induction entries generalizing initial with
+  | nil =>
+    unfold handle_transfer_with_allowance_loop1 at success
+    rw [loop] at success
+    simp [handle_transfer_with_allowance_loop1.body,
+      soroban_sdk_aeneas_shim.VecIter.Insts.CoreIterTraitsIteratorIterator.next] at success
+    subst output
+    exact initialAway
+  | cons head tail ih =>
+    obtain ⟨token, value⟩ := head
+    rw [addStep] at success
+    obtain ⟨updated, _, rest⟩ := ResultLemmas.bind_eq_ok success
+    exact ih (fun entry mem => entriesAway entry (by simp [mem]))
+      (putAmount_away updated initialAway (entriesAway (token, value) (by simp))) rest
+
+private theorem callForNet_away {entry : Party × Std.I128} {otherContract : Party}
+    {calls : List TokenCall} (pool spender receiver : Party) (away : entry.1 ≠ otherContract)
+    (success : callForNet pool spender receiver entry = ok calls) :
+    ∀ call ∈ calls, tokenOf call ≠ otherContract := by
+  unfold callForNet at success
+  split at success
+  · obtain ⟨amount, _, heq⟩ := ResultLemmas.bind_eq_ok success
+    have equality := Result.ok_injective heq
+    subst calls
+    intro call membership
+    have equality : call = TokenCall.WithAllowance entry.1 pool spender pool amount := by
+      simpa using membership
+    subst call
+    exact away
+  · split at success
+    · have equality := Result.ok_injective success
+      subst calls
+      intro call membership
+      have equality : call = TokenCall.Direct entry.1 pool receiver entry.2 := by
+        simpa using membership
+      subst call
+      exact away
+    · have equality := Result.ok_injective success
+      subst calls
+      simp
+
+private theorem callsForNet_away {entries : AmountMap} {otherContract : Party}
+    {calls : List TokenCall} (pool spender receiver : Party) (away : MapAwayFrom entries otherContract)
+    (success : callsForNet pool spender receiver entries = ok calls) :
+    ∀ call ∈ calls, tokenOf call ≠ otherContract := by
+  induction entries generalizing calls with
+  | nil =>
+    simp [callsForNet] at success
+    subst calls
+    simp
+  | cons first tail ih =>
+    rw [callsForNet] at success
+    obtain ⟨head, headRun, rest⟩ := ResultLemmas.bind_eq_ok success
+    obtain ⟨last, tailRun, joined⟩ := ResultLemmas.bind_eq_ok rest
+    have equality := Result.ok_injective joined
+    subst calls
+    intro call mem
+    rcases List.mem_append.mp mem with inHead | inTail
+    · exact callForNet_away pool spender receiver (away first (by simp)) headRun call inHead
+    · exact ih (fun entry mem => away entry (by simp [mem])) tailRun call inTail
+
+/-- Neither projected route invents a token contract outside the prepared action maps. -/
+theorem buildJournal_away {pool spender receiver otherContract : Party} {actions : Actions}
+    {allowance : Bool} {calls : List TokenCall} (away : ActionsAwayFrom actions otherContract)
+    (success : buildJournal pool actions spender receiver allowance = ok calls) :
+    ∀ call ∈ calls, tokenOf call ≠ otherContract := by
+  cases allowance with
+  | false =>
+    rw [prepared_direct_journal] at success
+    have equality := Result.ok_injective success
+    subst calls
+    intro call mem
+    rcases List.mem_append.mp mem with inSpend | inPool
+    · obtain ⟨entry, present, rfl⟩ := List.mem_map.mp inSpend
+      exact away.1 entry present
+    · obtain ⟨entry, present, rfl⟩ := List.mem_map.mp inPool
+      exact away.2 entry present
+  | true =>
+    rw [prepared_allowance_journal] at success
+    obtain ⟨debits, debitsRun, rest⟩ := ResultLemmas.bind_eq_ok success
+    obtain ⟨net, netRun, callRun⟩ := ResultLemmas.bind_eq_ok rest
+    have debitsAway := netDebits_away away.1 (by simp [MapAwayFrom]) debitsRun
+    have netAway := netCredits_away away.2 debitsAway netRun
+    exact callsForNet_away pool spender receiver netAway callRun
+
+/-- Prepared settlement preserves the framed contract's non-temporary slot when that
+contract is excluded from the prepared token maps. The real HostBridge context is unchanged. -/
+theorem settlePrepared_frame {env next : EnvState} {actions : Actions}
+    {spender receiver : Party} {allowance : Bool} (slot : LedgerSlot)
+    (notTemporary : slot.durability ≠ .temporary) (away : ActionsAwayFrom actions slot.contract)
+    (success : settlePrepared env actions spender receiver allowance = ok next) :
+    next.state.store slot = env.state.store slot := by
+  obtain ⟨calls, journal, replayRun, _⟩ := settlePrepared_success success
+  apply replay_frame slot notTemporary _ replayRun
+  intro call present owner equal
+  exact buildJournal_away away journal call present (congrArg Storage.Slot.contract equal).symm
+
+/-- Pool storage frame for the unified submission run, including persistent positions and reserves. -/
+theorem settlePrepared_own_frame {env next : EnvState} {actions : Actions}
+    {spender receiver : Party} {allowance : Bool}
+    (slot : LedgerSlot) (otherContract : slot.contract = env.ctx.contractId)
+    (notTemporary : slot.durability ≠ .temporary) (away : ActionsAwayFrom actions env.ctx.contractId)
+    (success : settlePrepared env actions spender receiver allowance = ok next) :
+    next.state.store slot = env.state.store slot :=
+  settlePrepared_frame slot notTemporary (otherContract.symm ▸ away) success
+
+/-- For the projected successful checks, the source direct endpoint and the reusable
+transfer step run the same journal against the same ledger. -/
+theorem settleDirect_matches_prepared (env : EnvState) (p : Env) (owner spender receiver : Party)
+    (requests : List Request) (samePool : p.pool = env.ctx.contractId)
+    (ownerOutside : owner ≠ p.pool) (spenderOutside : spender ≠ p.pool)
+    (receiverOutside : receiver ≠ p.pool) (ttl : p.ttl_ok = true) (valid : p.validation_ok = true)
+    (canStore : p.storage_ok = true) :
+    settleDirect env p owner spender receiver requests = (do
+      let next ← settlePrepared env p.batch spender receiver false
+      ok (p.positions_count_after, next)) := by
+  unfold settleDirect settle settlePrepared
+  rw [submit_matches_prepared_journal _ _ _ _ _ ownerOutside spenderOutside receiverOutside ttl valid canStore]
+  simp [samePool, Std.bind_assoc]
+
+/-- The allowance endpoint uses the reusable allowance transfer step under the same checks. -/
+theorem settleAllowance_matches_prepared (env : EnvState) (p : Env) (owner spender receiver : Party)
+    (requests : List Request) (samePool : p.pool = env.ctx.contractId)
+    (ownerOutside : owner ≠ p.pool) (spenderOutside : spender ≠ p.pool)
+    (receiverOutside : receiver ≠ p.pool) (ttl : p.ttl_ok = true) (valid : p.validation_ok = true)
+    (canStore : p.storage_ok = true) :
+    settleAllowance env p owner spender receiver requests = (do
+      let next ← settlePrepared env p.batch spender receiver true
+      ok (p.positions_count_after, next)) := by
+  unfold settleAllowance settle settlePrepared
+  rw [submit_allowance_matches_prepared_journal _ _ _ _ _ ownerOutside spenderOutside receiverOutside ttl valid canStore]
+  simp [samePool, Std.bind_assoc]
+
 #assert_module_standard_axioms
 
 end

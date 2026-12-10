@@ -89,6 +89,44 @@
         "submit_with_allowance"
       ],
       "theorem": "BlendTokenMovesProof.submit_allowance_journal_exact"
+    },
+    {
+      "id": "prepared-direct-route",
+      "kind": "rule",
+      "statement": "The extracted direct submit wrapper agrees with the reusable prepared-action journal and common ledger replay under the projected source prechecks.",
+      "endpoints": [
+        "submit"
+      ],
+      "theorem": "BlendTokenMovesProof.settleDirect_matches_prepared"
+    },
+    {
+      "id": "prepared-allowance-route",
+      "kind": "rule",
+      "statement": "The extracted allowance wrapper agrees with the reusable prepared-action journal and common ledger replay under the projected source prechecks.",
+      "endpoints": [
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendTokenMovesProof.settleAllowance_matches_prepared"
+    },
+    {
+      "id": "prepared-conservation",
+      "kind": "rule",
+      "statement": "Successful prepared settlement conserves each modeled SAC token over a closed set of contract addresses.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendTokenMovesProof.settlePrepared_conserves"
+    },
+    {
+      "id": "prepared-pool-frame",
+      "kind": "rule",
+      "statement": "Prepared settlement preserves every non-temporary pool slot when the prepared maps exclude the pool as a token contract.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendTokenMovesProof.settlePrepared_own_frame"
     }
   ],
   "package": "pool",

@@ -8,6 +8,12 @@ The Wasm suite exercises the deployed pool in a local Soroban test environment. 
 
 The projection receives prepared actions and outcomes for TTL, validation and storage. It assumes entrypoint authorization has succeeded before preparing the journal. Host replay enforces the modeled SAC authorization and allowance rules. The Lean proof covers contract addresses and the SAC model. Arbitrary custom token implementations, full storage effects, and account and muxed address paths are outside the proof. Runtime tests use the fixture's test authorization.
 
+## Use after request preparation
+
+`buildJournal` runs the extracted transfer route on the prepared action maps. Its inputs are the pool ID, the action batch, the spender and receiver, and the allowance flag. `settlePrepared` takes the caller's common `EnvState`, derives the pool ID from it, and replays the resulting journal through the SAC host model. The projected source wrappers agree with this reusable step under their preparation and validation hypotheses.
+
+Successful settlement preserves the invocation context and each token's balance sum over a closed party list. Token replay also preserves every non-temporary slot disjoint from recorded SAC balance keys. In particular, if both prepared maps exclude the pool contract as a token ID, the step preserves the pool's non-temporary slots, including its persistent positions and reserves. This frame concerns only the transfer step. A separate commit can then update the pool slots intentionally.
+
 ## Reproduce
 
 Place the pinned `soroban-lean` checkout beside the Blend checkout and use the pinned Aeneas bundle. From the Blend checkout, with native Cargo using the upstream-compatible Rust toolchain, run:

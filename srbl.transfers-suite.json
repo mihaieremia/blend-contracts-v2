@@ -147,6 +147,69 @@
       "regressions": [
         "settlement"
       ]
+    },
+    "prepared_direct_route": {
+      "statement": "The extracted direct submit wrapper agrees with the reusable prepared-action journal and common ledger replay under the projected source prechecks.",
+      "endpoints": [
+        "pool.submit"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendTokenMovesProof.settleDirect_matches_prepared"
+        }
+      ],
+      "regressions": [
+        "settlement"
+      ]
+    },
+    "prepared_allowance_route": {
+      "statement": "The extracted allowance wrapper agrees with the reusable prepared-action journal and common ledger replay under the projected source prechecks.",
+      "endpoints": [
+        "pool.submit_with_allowance"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendTokenMovesProof.settleAllowance_matches_prepared"
+        }
+      ],
+      "regressions": [
+        "settlement"
+      ]
+    },
+    "prepared_conservation": {
+      "statement": "Successful prepared settlement conserves each modeled SAC token over a closed set of contract addresses.",
+      "endpoints": [
+        "pool.submit",
+        "pool.submit_with_allowance"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendTokenMovesProof.settlePrepared_conserves"
+        }
+      ],
+      "regressions": [
+        "settlement"
+      ]
+    },
+    "prepared_pool_frame": {
+      "statement": "Prepared settlement preserves every non-temporary pool slot when the prepared maps exclude the pool as a token contract.",
+      "endpoints": [
+        "pool.submit",
+        "pool.submit_with_allowance"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendTokenMovesProof.settlePrepared_own_frame"
+        }
+      ],
+      "regressions": [
+        "settlement",
+        "rollback"
+      ]
     }
   },
   "assumptions": [

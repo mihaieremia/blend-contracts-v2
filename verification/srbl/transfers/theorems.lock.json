@@ -2,6 +2,10 @@
   "format": "lean-expr-repr-v1",
   "sha256": {
     "BlendTokenMovesProof.allowance_net_exact": "ed98a69ef99256912863ebecfcb2b04359ed41fd49acef4f3b566b0d1bc2ab28",
+    "BlendTokenMovesProof.settleAllowance_matches_prepared": "cc5b64ec26c3030079c1a78ca46ae1523cf994267e79fa039a272475732b46f2",
+    "BlendTokenMovesProof.settleDirect_matches_prepared": "15da1563a2dab3f842c795c6702aeae9d3ae8656afd12260664d5e22925d4df2",
+    "BlendTokenMovesProof.settlePrepared_conserves": "339ba314e68a172439f375cc584be9f1677ccf362ddb518d19f230717def5946",
+    "BlendTokenMovesProof.settlePrepared_own_frame": "7c33a78628bfd8faf792b9f60eb62801ec4d6dc5d81c35400b77a3d4a81c93c3",
     "BlendTokenMovesProof.submit_allowance_conserves": "105bdb7e36cd93fbe06dd0c455176b9870bf1fe2241153d0af364d80b452b3bb",
     "BlendTokenMovesProof.submit_allowance_dispatch": "043010c2ed2518f3f6e3f2d8707cdf41a77516c467d79ba0e03ae18dd4c48815",
     "BlendTokenMovesProof.submit_allowance_failure_is_atomic": "737aa8661efa35f5ea4ab83519e0ab4b57aa968783c94afd2fffe813aac9660c",
