@@ -1,0 +1,9 @@
+name = "BlendAccountingAudit"
+defaultTargets = ["BlendAccounting"]
+
+[[require]]
+name = "soroban_lean_aeneas"
+path = "../../../../../soroban-lean/aeneas-bridge"
+
+[[lean_lib]]
+name = "BlendAccounting"

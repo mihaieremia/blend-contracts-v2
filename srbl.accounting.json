@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/accounting/audit/Cargo.toml",
+  "lean": "verification/srbl/accounting/lean",
+  "proof": "verification/srbl/accounting/lean/Proof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/pool.wasm",
+  "module": "BlendAccounting",
+  "lean_modules": false,
+  "wasm_test": "wasm_endpoint",
+  "assumptions": [
+    "The audit crate imports Blend's production pool/src/pool/user.rs and uses a projection of the reserve fields needed for in-memory arithmetic.",
+    "The map binding is a list-backed model of lookup, set, and remove. It is not a proof of Soroban host map implementation.",
+    "The emissions boundary assumes successful return and omits ledger effects. The in-memory theorem is conditional on successful checked arithmetic and action execution.",
+    "Endpoint names record source call sites. Endpoint persistence, rollback, underlying asset transfer and rounding, utilization, and reserve cache consistency are not proven by these statements."
+  ],
+  "properties": [
+    {
+      "id": "add-supply-delta",
+      "kind": "rule",
+      "statement": "A successful supply share mint increases the user supply balance and reserve b_supply by exactly the same requested share amount.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAccountingProof.add_supply_delta"
+    },
+    {
+      "id": "remove-supply-delta",
+      "kind": "rule",
+      "statement": "A successful supply share burn decreases the user supply balance and reserve b_supply by exactly the same requested share amount.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAccountingProof.remove_supply_delta"
+    },
+    {
+      "id": "add-collateral-delta",
+      "kind": "rule",
+      "statement": "A successful collateral share mint increases the user collateral balance and reserve b_supply by exactly the same requested share amount.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAccountingProof.add_collateral_delta"
+    },
+    {
+      "id": "remove-collateral-delta",
+      "kind": "rule",
+      "statement": "A successful collateral share burn decreases the user collateral balance and reserve b_supply by exactly the same requested share amount.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAccountingProof.remove_collateral_delta"
+    },
+    {
+      "id": "add-liabilities-delta",
+      "kind": "rule",
+      "statement": "A successful liability share mint increases the user liability balance and reserve d_supply by exactly the same requested share amount.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAccountingProof.add_liabilities_delta"
+    },
+    {
+      "id": "remove-liabilities-delta",
+      "kind": "rule",
+      "statement": "A successful liability share burn decreases the user liability balance and reserve d_supply by exactly the same requested share amount.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAccountingProof.remove_liabilities_delta"
+    },
+    {
+      "id": "supply-reconciliation",
+      "kind": "rule",
+      "statement": "A successful supply mint preserves reserve b_supply minus the selected user supply share balance.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAccountingProof.add_supply_preserves_reconciliation"
+    }
+  ],
+  "package": "pool",
+  "statement_lock": "verification/srbl/accounting/theorems.lock.json"
+}

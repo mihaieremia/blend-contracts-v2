@@ -1,0 +1,12 @@
+{
+  "format": "lean-expr-repr-v1",
+  "sha256": {
+    "BlendAccountingProof.add_collateral_delta": "ef7b96715947a1985ef7b7ec4fbcd4b6527740dc72b161a5cb52fb131b4d7fd0",
+    "BlendAccountingProof.add_liabilities_delta": "5120a0ea756433f070386a2c1e84cefbd252dc59e79a22fe5f2c38561359d276",
+    "BlendAccountingProof.add_supply_delta": "553cba7400117e95e76ae4100e08ac8920bc9b24854f3dbc3013465257f31516",
+    "BlendAccountingProof.add_supply_preserves_reconciliation": "cb170cc86d6f4793c6b59e5c1b33e3d8a2c730aaa20262a249bc5f2b01597eb1",
+    "BlendAccountingProof.remove_collateral_delta": "57dbd0446753322553da9a520bc1ff8639cbb05205dffc1181c52ea19d46b246",
+    "BlendAccountingProof.remove_liabilities_delta": "10955c42bb1df68fef00eda0fd2a9846a6d58f9f89fff402ed4a160b49aac0d9",
+    "BlendAccountingProof.remove_supply_delta": "f88ee5c3974d0f10491c2cf4c06dd9003e4533a028f57f16adf5795e0c6d3fd0"
+  }
+}
