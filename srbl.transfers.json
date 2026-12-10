@@ -71,6 +71,24 @@
         "submit_with_allowance"
       ],
       "theorem": "BlendTokenMovesProof.submit_allowance_failure_is_atomic"
+    },
+    {
+      "id": "allowance-net",
+      "kind": "rule",
+      "statement": "Successful extracted allowance netting computes exact outgoing total minus incoming total per token.",
+      "endpoints": [
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendTokenMovesProof.allowance_net_exact"
+    },
+    {
+      "id": "allowance-journal",
+      "kind": "rule",
+      "statement": "A successful projected allowance endpoint schedules the journal for its exact per-token net amounts, omitting zero.",
+      "endpoints": [
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendTokenMovesProof.submit_allowance_journal_exact"
     }
   ],
   "package": "pool",

@@ -117,6 +117,36 @@
       "regressions": [
         "rollback"
       ]
+    },
+    "allowance_net": {
+      "statement": "Successful extracted allowance netting computes exact outgoing total minus incoming total per token.",
+      "endpoints": [
+        "pool.submit_with_allowance"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendTokenMovesProof.allowance_net_exact"
+        }
+      ],
+      "regressions": [
+        "settlement"
+      ]
+    },
+    "allowance_journal": {
+      "statement": "A successful projected allowance endpoint schedules the journal for its exact per-token net amounts, omitting zero.",
+      "endpoints": [
+        "pool.submit_with_allowance"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendTokenMovesProof.submit_allowance_journal_exact"
+        }
+      ],
+      "regressions": [
+        "settlement"
+      ]
     }
   },
   "assumptions": [

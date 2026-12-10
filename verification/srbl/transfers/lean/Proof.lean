@@ -285,6 +285,211 @@ theorem submit_allowance_dispatch (p : Env) (owner spender receiver : Party) (re
   rw [he, dispatch _ _ _ _ _ _ _ ownerOutside spenderOutside receiverOutside valid canStore]
   rfl
 
+abbrev AmountMap := List (Party × Std.I128)
+
+def amountAt (entries : AmountMap) (token : Party) : Std.I128 :=
+  (soroban_sdk_aeneas_shim.Map.lookup entries token).getD 0#i128
+
+private def putAmount (entries : AmountMap) (token : Party) (value : Std.I128) : AmountMap :=
+  (token, value) :: entries.filter (fun entry => decide (entry.1 ≠ token))
+
+private theorem lookup_erase_other (entries : AmountMap) (token query : Party)
+    (different : query ≠ token) :
+    soroban_sdk_aeneas_shim.Map.lookup (entries.filter (fun entry => decide (entry.1 ≠ token))) query =
+      soroban_sdk_aeneas_shim.Map.lookup entries query := by
+  induction entries with
+  | nil => rfl
+  | cons head tail ih =>
+    obtain ⟨key, value⟩ := head
+    by_cases sameToken : key = token
+    · subst key
+      have flipped : token ≠ query := Ne.symm different
+      simpa [soroban_sdk_aeneas_shim.Map.lookup, flipped] using ih
+    · by_cases sameQuery : key = query
+      · subst key
+        simp [soroban_sdk_aeneas_shim.Map.lookup, different]
+      · simpa [soroban_sdk_aeneas_shim.Map.lookup, sameToken, sameQuery] using ih
+
+private theorem read_put (entries : AmountMap) (token query : Party) (value : Std.I128) :
+    amountAt (putAmount entries token value) query = if query = token then value else amountAt entries query := by
+  by_cases same : query = token
+  · subst query
+    simp [amountAt, putAmount, soroban_sdk_aeneas_shim.Map.lookup]
+  · have flipped : token ≠ query := Ne.symm same
+    have lookup := congrArg (fun entry : Option Std.I128 => entry.getD 0#i128)
+      (lookup_erase_other entries token query same)
+    simpa [amountAt, putAmount, soroban_sdk_aeneas_shim.Map.lookup, same, flipped] using lookup
+
+def totalFor (query : Party) (entries : AmountMap) : Int :=
+  (entries.map (fun entry => if query = entry.1 then entry.2.val else 0)).sum
+
+private theorem subtractStep (entries net : AmountMap) (token : Party) (value : Std.I128) :
+    handle_transfer_with_allowance_loop0 ((token, value) :: entries) net = (do
+      let updated ← amountAt net token - value
+      handle_transfer_with_allowance_loop0 entries (putAmount net token updated)) := by
+  have one : handle_transfer_with_allowance_loop0.body ((token, value) :: entries) net = (do
+      let updated ← amountAt net token - value
+      ok (cont (entries, putAmount net token updated))) := by
+    cases hg : soroban_sdk_aeneas_shim.Map.lookup net token <;>
+      simp [handle_transfer_with_allowance_loop0.body,
+        soroban_sdk_aeneas_shim.VecIter.Insts.CoreIterTraitsIteratorIterator.next,
+        soroban_sdk_aeneas_shim.Address.Insts.CoreCloneClone.clone, soroban_sdk_aeneas_shim.Map.get,
+        hg, core.option.Option.unwrap_or_default,
+        soroban_sdk_aeneas_shim.Map.set, putAmount, amountAt]; rfl
+  unfold handle_transfer_with_allowance_loop0
+  rw [loop]
+  simp only [one, Std.bind_assoc, bind_ok]
+
+private theorem addStep (entries net : AmountMap) (token : Party) (value : Std.I128) :
+    handle_transfer_with_allowance_loop1 ((token, value) :: entries) net = (do
+      let updated ← amountAt net token + value
+      handle_transfer_with_allowance_loop1 entries (putAmount net token updated)) := by
+  have one : handle_transfer_with_allowance_loop1.body ((token, value) :: entries) net = (do
+      let updated ← amountAt net token + value
+      ok (cont (entries, putAmount net token updated))) := by
+    cases hg : soroban_sdk_aeneas_shim.Map.lookup net token <;>
+      simp [handle_transfer_with_allowance_loop1.body,
+        soroban_sdk_aeneas_shim.VecIter.Insts.CoreIterTraitsIteratorIterator.next,
+        soroban_sdk_aeneas_shim.Address.Insts.CoreCloneClone.clone, soroban_sdk_aeneas_shim.Map.get,
+        hg, core.option.Option.unwrap_or_default,
+        soroban_sdk_aeneas_shim.Map.set, putAmount, amountAt]; rfl
+  unfold handle_transfer_with_allowance_loop1
+  rw [loop]
+  simp only [one, Std.bind_assoc, bind_ok]
+
+private theorem net_subtract {entries net result : AmountMap} (query : Party)
+    (h : handle_transfer_with_allowance_loop0 entries net = ok result) :
+    (amountAt result query).val = (amountAt net query).val - totalFor query entries := by
+  induction entries generalizing net with
+  | nil =>
+    unfold handle_transfer_with_allowance_loop0 at h
+    rw [loop] at h
+    simp [handle_transfer_with_allowance_loop0.body,
+      soroban_sdk_aeneas_shim.VecIter.Insts.CoreIterTraitsIteratorIterator.next] at h
+    subst result
+    simp [totalFor]
+  | cons head tail ih =>
+    obtain ⟨token, value⟩ := head
+    rw [subtractStep] at h
+    obtain ⟨updated, hs, rest⟩ := ResultLemmas.bind_eq_ok h
+    rw [ih rest, read_put]
+    by_cases same : query = token
+    · subst query
+      have arithmetic := ResultLemmas.i128_sub_eq_ok hs
+      simp [totalFor]
+      omega
+    · simp [totalFor, same]
+
+private theorem net_add {entries net result : AmountMap} (query : Party)
+    (h : handle_transfer_with_allowance_loop1 entries net = ok result) :
+    (amountAt result query).val = (amountAt net query).val + totalFor query entries := by
+  induction entries generalizing net with
+  | nil =>
+    unfold handle_transfer_with_allowance_loop1 at h
+    rw [loop] at h
+    simp [handle_transfer_with_allowance_loop1.body,
+      soroban_sdk_aeneas_shim.VecIter.Insts.CoreIterTraitsIteratorIterator.next] at h
+    subst result
+    simp [totalFor]
+  | cons head tail ih =>
+    obtain ⟨token, value⟩ := head
+    rw [addStep] at h
+    obtain ⟨updated, hs, rest⟩ := ResultLemmas.bind_eq_ok h
+    rw [ih rest, read_put]
+    by_cases same : query = token
+    · subst query
+      have arithmetic := ResultLemmas.i128_add_eq_ok hs
+      simp [totalFor]
+      omega
+    · simp [totalFor, same]
+
+/-- Successful allowance netting computes exact outgoing minus incoming for each token. -/
+theorem allowance_net_exact {actions : Actions} {debits net : AmountMap} (token : Party)
+    (hDebits : handle_transfer_with_allowance_loop0 actions.spender_transfer [] = ok debits)
+    (hNet : handle_transfer_with_allowance_loop1 actions.pool_transfer debits = ok net) :
+    (amountAt net token).val = totalFor token actions.pool_transfer - totalFor token actions.spender_transfer := by
+  rw [net_add token hNet, net_subtract token hDebits]
+  simp [amountAt, soroban_sdk_aeneas_shim.Map.lookup]
+  omega
+
+private def callForNet (pool spender receiver : Party) (entry : Party × Std.I128) :
+    Result (List TokenCall) :=
+  if entry.2 < 0#i128 then do
+    let amount ← core.num.I128.abs entry.2
+    ok [TokenCall.WithAllowance entry.1 pool spender pool amount]
+  else if entry.2 > 0#i128 then
+    ok [TokenCall.Direct entry.1 pool receiver entry.2]
+  else
+    ok []
+
+/-- A negative net schedules an allowance debit, positive schedules a pool payment,
+and zero schedules neither. The journal only contains transitions for successful arithmetic. -/
+def callsForNet (pool spender receiver : Party) : AmountMap → Result (List TokenCall)
+  | [] => ok []
+  | first :: rest => do
+    let head ← callForNet pool spender receiver first
+    let tail ← callsForNet pool spender receiver rest
+    ok (head ++ tail)
+
+private theorem allowance_emission_exact (entries : AmountMap) (journal : List TokenCall)
+    (p : Env) (spender receiver : Party) :
+    handle_transfer_with_allowance_loop2 entries journal p.sdk p.pool p.batch
+      p.positions_count_before p.positions_count_after p.ttl_ok p.validation_ok p.storage_ok spender receiver =
+      (do let calls ← callsForNet p.pool spender receiver entries; ok (journal ++ calls)) := by
+  induction entries generalizing journal with
+  | nil =>
+    unfold handle_transfer_with_allowance_loop2
+    rw [loop]
+    simp [handle_transfer_with_allowance_loop2.body, callsForNet,
+      soroban_sdk_aeneas_shim.VecIter.Insts.CoreIterTraitsIteratorIterator.next]
+  | cons entry tail ih =>
+    obtain ⟨token, amount⟩ := entry
+    have one : handle_transfer_with_allowance_loop2.body p.sdk p.pool p.batch
+        p.positions_count_before p.positions_count_after p.ttl_ok p.validation_ok p.storage_ok
+        spender receiver ((token, amount) :: tail) journal = (do
+          let calls ← callForNet p.pool spender receiver (token, amount)
+          ok (cont (tail, journal ++ calls))) := by
+      by_cases neg : amount.val < 0
+      · simp [handle_transfer_with_allowance_loop2.body, callForNet, neg,
+          soroban_sdk_aeneas_shim.VecIter.Insts.CoreIterTraitsIteratorIterator.next,
+          TokenClient.new, Env.current_contract_address, TokenClient.transfer_from,
+          soroban_sdk_aeneas_shim.Address.Insts.CoreCloneClone.clone, soroban_sdk_aeneas_shim.Vec.push_back]
+      · by_cases pos : 0 < amount.val <;> simp [handle_transfer_with_allowance_loop2.body,
+          callForNet, neg, pos, soroban_sdk_aeneas_shim.VecIter.Insts.CoreIterTraitsIteratorIterator.next,
+          TokenClient.new, Env.current_contract_address, TokenClient.transfer,
+          soroban_sdk_aeneas_shim.Address.Insts.CoreCloneClone.clone, soroban_sdk_aeneas_shim.Vec.push_back]
+    unfold handle_transfer_with_allowance_loop2
+    rw [loop]
+    simp only [one, Std.bind_assoc, bind_ok]
+    change (do
+        let calls ← callForNet p.pool spender receiver (token, amount)
+        handle_transfer_with_allowance_loop2 tail (journal ++ calls) p.sdk p.pool p.batch
+          p.positions_count_before p.positions_count_after p.ttl_ok p.validation_ok p.storage_ok
+          spender receiver) = _
+    simp [ih, callsForNet, List.append_assoc]; rfl
+
+/-- Every successful projected allowance journal comes from the exact per-token net amounts. -/
+theorem submit_allowance_journal_exact {p : Env} {owner spender receiver : Party}
+    {requests : List Request} {positions : Positions} {calls : List TokenCall}
+    (ownerOutside : owner ≠ p.pool) (spenderOutside : spender ≠ p.pool)
+    (receiverOutside : receiver ≠ p.pool) (ttl : p.ttl_ok = true)
+    (valid : p.validation_ok = true) (canStore : p.storage_ok = true)
+    (h : submit_with_allowance [] p owner spender receiver requests = ok (positions, calls)) :
+    ∃ net, (∀ token, (amountAt net token).val =
+        totalFor token p.batch.pool_transfer - totalFor token p.batch.spender_transfer) ∧
+      callsForNet p.pool spender receiver net = ok calls := by
+  rw [submit_allowance_dispatch _ _ _ _ _ ownerOutside spenderOutside receiverOutside ttl valid canStore] at h
+  obtain ⟨plan, hp, hpair⟩ := ResultLemmas.bind_eq_ok h
+  have eq : plan = calls := congrArg Prod.snd (Result.ok_injective hpair)
+  subst plan
+  unfold handle_transfer_with_allowance at hp
+  simp only [soroban_sdk_aeneas_shim.Map.new, soroban_sdk_aeneas_shim.Map.iter, bind_ok] at hp
+  obtain ⟨debits, hd, rest⟩ := ResultLemmas.bind_eq_ok hp
+  obtain ⟨net, hn, emission⟩ := ResultLemmas.bind_eq_ok rest
+  refine ⟨net, fun token => allowance_net_exact token hd hn, ?_⟩
+  rw [allowance_emission_exact] at emission
+  simpa [List.nil_append, Std.bind_pure] using emission
+
 #assert_module_standard_axioms
 
 end
