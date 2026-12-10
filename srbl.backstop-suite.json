@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "lean": "verification/srbl/backstop-balance/lean",
+  "contracts": {
+    "pool_factory": {
+      "package": "pool-factory",
+      "artifact": "pool_factory.wasm"
+    },
+    "backstop": {
+      "package": "backstop",
+      "artifact": "backstop.wasm"
+    },
+    "pool": {
+      "package": "pool",
+      "artifact": "pool.wasm"
+    }
+  },
+  "regressions": {
+    "reconciliation": {
+      "package": "test-suites",
+      "target": "test_srbl_backstop_balance",
+      "case": "wasm_backstop_reconciles_two_deposit_queue_withdraw_cycles"
+    }
+  },
+  "properties": {
+    "deposit_delta": {
+      "statement": "Deposit adds exactly the supplied tokens and shares and preserves the queue.",
+      "endpoints": [
+        "backstop.deposit"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendBackstopBalance.deposit_delta"
+        }
+      ],
+      "regressions": [
+        "reconciliation"
+      ]
+    },
+    "withdraw_delta": {
+      "statement": "Withdrawal subtracts exactly the supplied tokens, shares and queued shares.",
+      "endpoints": [
+        "backstop.withdraw"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendBackstopBalance.withdraw_delta"
+        }
+      ],
+      "regressions": [
+        "reconciliation"
+      ]
+    },
+    "queue_delta": {
+      "statement": "Queueing changes only queued shares by the supplied amount.",
+      "endpoints": [
+        "backstop.queue_withdrawal"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendBackstopBalance.queue_delta"
+        }
+      ],
+      "regressions": [
+        "reconciliation"
+      ]
+    },
+    "dequeue_delta": {
+      "statement": "Dequeueing changes only queued shares by the supplied amount.",
+      "endpoints": [
+        "backstop.dequeue_withdrawal"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendBackstopBalance.dequeue_delta"
+        }
+      ],
+      "regressions": [
+        "reconciliation"
+      ]
+    },
+    "withdraw_free_shares": {
+      "statement": "A successful withdrawal preserves unqueued shares.",
+      "endpoints": [
+        "backstop.withdraw"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendBackstopBalance.withdrawal_preserves_unqueued_shares"
+        }
+      ],
+      "regressions": [
+        "reconciliation"
+      ]
+    },
+    "sequence_reconciles": {
+      "statement": "An equal successful deposit, queue and withdrawal restores the three local balance totals.",
+      "endpoints": [
+        "backstop.deposit",
+        "backstop.queue_withdrawal",
+        "backstop.withdraw"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendBackstopBalance.deposit_queue_withdraw_reconciles"
+        }
+      ],
+      "regressions": [
+        "reconciliation"
+      ]
+    },
+    "withdraw_bounds": {
+      "statement": "Successful withdrawals require sufficient tokens, total shares, and queued shares.",
+      "endpoints": [
+        "backstop.withdraw"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendBackstopBalance.withdrawal_requires_covered_amounts"
+        }
+      ],
+      "regressions": [
+        "reconciliation"
+      ]
+    }
+  },
+  "assumptions": [
+    "The audit crate copies the PoolBalance declaration and four method bodies verbatim from Blend's source.",
+    "The SDK panic is represented by Aeneas assertion failure. Env is unused by the shim.",
+    "Proofs apply to successful local PoolBalance operations with checked i128 arithmetic. The token calls, pricing, storage, authorization, and transaction commit are outside this extraction.",
+    "Endpoint names record source call sites.",
+    "The regression loads the three artifacts produced by this suite. It exercises two concrete cycles."
+  ],
+  "extraction": {
+    "driver": "verification/srbl/backstop-balance/regenerate.sh",
+    "generated": [
+      "verification/srbl/backstop-balance/lean/BackstopBalance/Funs.lean",
+      "verification/srbl/backstop-balance/lean/BackstopBalance/Types.lean"
+    ]
+  },
+  "statement_lock": "verification/srbl/backstop-balance/theorems.lock.json"
+}

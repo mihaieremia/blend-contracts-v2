@@ -7,3 +7,6 @@ path = "../../../../../soroban-lean/aeneas-bridge"
 
 [[lean_lib]]
 name = "BackstopBalance"
+
+[[lean_lib]]
+name = "Proof"

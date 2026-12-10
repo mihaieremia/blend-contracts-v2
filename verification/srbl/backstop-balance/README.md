@@ -6,7 +6,13 @@ Lean checks the exact deltas for deposits, withdrawals, queueing, and dequeueing
 
 The local methods are used by `deposit`, `donate`, `withdraw`, `draw`, `queue_withdrawal`, and `dequeue_withdrawal`. The proof is about the in-memory balance passed to those helpers. Pricing, token transfers, persistent writes, authorization, and transaction commit are separate claims.
 
-From the fork root with pinned `srbl` and extraction tools:
+After building the upstream integration fixtures with `make`, run this from the fork root. The suite regenerates Lean in a scratch copy, builds fresh factory, backstop and pool Wasm, runs the test with those exact artifacts, and audits the locked theorem statements.
+
+```bash
+srbl suite --manifest srbl.backstop-suite.json --out .srbl/backstop-suite
+```
+
+To inspect extraction and proof checks individually:
 
 ```bash
 python3 verification/srbl/backstop-balance/source_slice.py

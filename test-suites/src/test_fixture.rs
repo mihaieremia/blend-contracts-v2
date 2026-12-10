@@ -114,7 +114,8 @@ impl TestFixture<'_> {
                 (frodo.clone(), 30_000_000 * SCALAR_7)
             ],
         );
-        let pool_hash = e.deployer().upload_contract_wasm(POOL_WASM);
+        let pool_wasm = crate::wasm_for_test("POOL_WASM_PATH", POOL_WASM);
+        let pool_hash = e.deployer().upload_contract_wasm(pool_wasm.as_ref());
         let pool_init_meta = PoolInitMeta {
             backstop: backstop_id.clone(),
             pool_hash: pool_hash.clone(),

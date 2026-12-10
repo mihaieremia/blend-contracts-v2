@@ -16,7 +16,8 @@ pub fn create_pool_factory<'a>(
     pool_init_meta: PoolInitMeta,
 ) -> PoolFactoryClient<'a> {
     if wasm {
-        e.register_at(&contract_id, pool_factory_contract::WASM, (pool_init_meta,));
+        let artifact = crate::wasm_for_test("POOL_FACTORY_WASM_PATH", pool_factory_contract::WASM);
+        e.register_at(&contract_id, artifact.as_ref(), (pool_init_meta,));
     } else {
         e.register_at(&contract_id, MockPoolFactory {}, (pool_init_meta,));
     }

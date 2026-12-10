@@ -17,9 +17,10 @@ pub fn create_backstop<'a>(
     drop_list: &Vec<(Address, i128)>,
 ) -> BackstopClient<'a> {
     if wasm {
+        let artifact = crate::wasm_for_test("BACKSTOP_WASM_PATH", backstop_contract_wasm::WASM);
         e.register_at(
             contract_id,
-            backstop_contract_wasm::WASM,
+            artifact.as_ref(),
             (
                 backstop_token,
                 emitter,
