@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/request-preparation/audit/Cargo.toml",
+  "lean": "verification/srbl/request-preparation/lean",
+  "proof": "verification/srbl/request-preparation/lean/PrepProof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/pool.wasm",
+  "module": "BlendPreparation",
+  "lean_modules": false,
+  "wasm_test": "wasm_endpoint",
+  "assumptions": [
+    "The production request dispatch and arithmetic are extracted for ordinary Supply. Other arms fail outside this projection.",
+    "The reserve loaded on cache miss is the supplied selected already-accrued reserve with matching asset identifier.",
+    "The selected emission and event calls return successfully. Their host effects remain outside the modeled accounting fields.",
+    "The fixed-point calls use the checked i128/i256 rounding models. The scope ends before transaction validation, token calls and storage commitment."
+  ],
+  "properties": [
+    {
+      "id": "supply-prepares-exactly",
+      "kind": "rule",
+      "statement": "In the projected ordinary Supply lane the extracted source builds the selected request's exact shares, reserve cache and gross transfer amounts.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendPreparationProof.prepare_supply_exact"
+    },
+    {
+      "id": "quote-floor",
+      "kind": "rule",
+      "statement": "For a positive rate and an in-range quotient, the extracted Supply rounding model yields the exact floor quote.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendPreparationProof.quote_supply_from_bounds"
+    },
+    {
+      "id": "supply-outputs",
+      "kind": "rule",
+      "statement": "The constructed output carries one exact gross incoming entry, no outgoing entries, exact selected reserve and cache marker, and preserves collateral, liabilities, and debt supply.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendPreparationProof.supply_marks_exact_gross_and_poststate"
+    },
+    {
+      "id": "supply-success-bounds",
+      "kind": "rule",
+      "statement": "The real projected Supply request computes its exact post-state and transfer batch from the input when the explicit status, positivity, checked arithmetic and cap bounds hold.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendPreparationProof.prepare_supply_from_bounds"
+    }
+  ],
+  "package": "pool",
+  "statement_lock": "verification/srbl/request-preparation/theorems.lock.json"
+}

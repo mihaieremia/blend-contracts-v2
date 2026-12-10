@@ -1,0 +1,16 @@
+name = "BlendPreparationAudit"
+defaultTargets = ["BlendPreparation", "PrepProof"]
+
+[[require]]
+name = "soroban_lean_aeneas"
+path = "../../../../../soroban-lean/aeneas-bridge"
+
+[[lean_lib]]
+name = "BlendPreparation"
+
+[[lean_lib]]
+name = "PrepProof"
+
+[[require]]
+name = "BlendTokenMovesAudit"
+path = "../../transfers/lean"
