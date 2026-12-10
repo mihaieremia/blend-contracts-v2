@@ -1,0 +1,12 @@
+name = "BlendBackstopDrawAudit"
+defaultTargets = ["BlendBackstopDraw"]
+
+[[require]]
+name = "soroban_lean_aeneas"
+path = "../../../../../soroban-lean/aeneas-bridge"
+
+[[lean_lib]]
+name = "BlendBackstopDraw"
+
+[[lean_lib]]
+name = "Proof"

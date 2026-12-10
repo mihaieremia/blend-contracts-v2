@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "lean": "verification/srbl/backstop-draw/lean",
+  "contracts": {
+    "pool_factory": {
+      "package": "pool-factory",
+      "artifact": "pool_factory.wasm"
+    },
+    "backstop": {
+      "package": "backstop",
+      "artifact": "backstop.wasm"
+    },
+    "pool": {
+      "package": "pool",
+      "artifact": "pool.wasm"
+    }
+  },
+  "regressions": {
+    "draw": {
+      "package": "test-suites",
+      "target": "test_srbl_backstop_draw",
+      "case": "wasm_draws_commit_pool_debits_and_matching_lp_transfers"
+    }
+  },
+  "properties": {
+    "draw_commit": {
+      "statement": "A successful projected draw commits a pool debit equal to the LP tokens paid to a distinct recipient.",
+      "endpoints": [
+        "backstop.draw",
+        "backstop.pool_data"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendBackstopDrawProof.draw_commits_readable_debit"
+        }
+      ],
+      "regressions": [
+        "draw"
+      ]
+    },
+    "draw_rollback": {
+      "statement": "In the modeled transaction a transfer shortfall leaves the pre-call storage and token state committed.",
+      "endpoints": [
+        "backstop.draw",
+        "backstop.pool_data"
+      ],
+      "proofs": [
+        {
+          "module": "Proof",
+          "theorem": "BlendBackstopDrawProof.draw_shortfall_keeps_prestate"
+        }
+      ],
+      "regressions": [
+        "draw"
+      ]
+    }
+  },
+  "assumptions": [
+    "The source projection threads Env across the original draw entrypoint, balance update, token transfer and event calls.",
+    "The model uses a typed per-pool balance store and an authorization predicate. SDK footprint, TTL, and Comet cross-contract behavior are modeled at the ports.",
+    "The theorem concerns a successful draw with a recipient distinct from the backstop.",
+    "The commit wrapper publishes the new state only on success, representing Soroban atomicity."
+  ],
+  "extraction": {
+    "driver": "verification/srbl/backstop-draw/regenerate.sh",
+    "generated": [
+      "verification/srbl/backstop-draw/lean/BlendBackstopDraw/Funs.lean",
+      "verification/srbl/backstop-draw/lean/BlendBackstopDraw/Types.lean"
+    ]
+  },
+  "statement_lock": "verification/srbl/backstop-draw/theorems.lock.json"
+}

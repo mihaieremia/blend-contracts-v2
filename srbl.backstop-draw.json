@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/backstop-draw/audit/Cargo.toml",
+  "lean": "verification/srbl/backstop-draw/lean",
+  "proof": "verification/srbl/backstop-draw/lean/Proof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/backstop.wasm",
+  "module": "BlendBackstopDraw",
+  "lean_modules": false,
+  "wasm_test": "wasm_endpoint",
+  "assumptions": [
+    "The source projection threads Env across the original draw entrypoint, balance update, token transfer and event calls.",
+    "The model uses a typed per-pool balance store and an authorization predicate. SDK footprint, TTL, and Comet cross-contract behavior are modeled at the ports.",
+    "The theorem concerns a successful draw with a recipient distinct from the backstop.",
+    "The commit wrapper publishes the new state only on success, representing Soroban atomicity."
+  ],
+  "properties": [
+    {
+      "id": "draw-commit",
+      "kind": "rule",
+      "statement": "A successful projected draw commits a pool debit equal to the LP tokens paid to a distinct recipient.",
+      "endpoints": [
+        "draw",
+        "pool_data"
+      ],
+      "theorem": "BlendBackstopDrawProof.draw_commits_readable_debit"
+    },
+    {
+      "id": "draw-rollback",
+      "kind": "rule",
+      "statement": "In the modeled transaction a transfer shortfall leaves the pre-call storage and token state committed.",
+      "endpoints": [
+        "draw",
+        "pool_data"
+      ],
+      "theorem": "BlendBackstopDrawProof.draw_shortfall_keeps_prestate"
+    }
+  ],
+  "package": "backstop",
+  "statement_lock": "verification/srbl/backstop-draw/theorems.lock.json"
+}
