@@ -800,6 +800,92 @@ theorem settleAllowance_matches_prepared (env : EnvState) (p : Env) (owner spend
   rw [submit_allowance_matches_prepared_journal _ _ _ _ _ ownerOutside spenderOutside receiverOutside ttl valid canStore]
   simp [samePool, Std.bind_assoc]
 
+private theorem callForNet_closed {entry : Party × Std.I128}
+    {calls : List TokenCall} {pool spender receiver : Party} {parties : List Party}
+    (containsPool : pool ∈ parties) (containsSpender : spender ∈ parties)
+    (containsReceiver : receiver ∈ parties)
+    (success : callForNet pool spender receiver entry = ok calls) :
+    Closed parties calls := by
+  unfold callForNet at success
+  split at success
+  · obtain ⟨amount, _, heq⟩ := ResultLemmas.bind_eq_ok success
+    have equality := Result.ok_injective heq
+    subst calls
+    intro call membership
+    have equality : call = TokenCall.WithAllowance entry.1 pool spender pool amount := by
+      simpa using membership
+    subst call
+    exact ⟨containsSpender, containsPool⟩
+  · split at success
+    · have equality := Result.ok_injective success
+      subst calls
+      intro call membership
+      have equality : call = TokenCall.Direct entry.1 pool receiver entry.2 := by
+        simpa using membership
+      subst call
+      exact ⟨containsPool, containsReceiver⟩
+    · have equality := Result.ok_injective success
+      subst calls
+      simp [Closed]
+
+private theorem callsForNet_closed {entries : AmountMap}
+    {calls : List TokenCall} {pool spender receiver : Party} {parties : List Party}
+    (containsPool : pool ∈ parties) (containsSpender : spender ∈ parties)
+    (containsReceiver : receiver ∈ parties)
+    (success : callsForNet pool spender receiver entries = ok calls) :
+    Closed parties calls := by
+  induction entries generalizing calls with
+  | nil =>
+    simp [callsForNet] at success
+    subst calls
+    simp [Closed]
+  | cons first tail ih =>
+    rw [callsForNet] at success
+    obtain ⟨head, headRun, rest⟩ := ResultLemmas.bind_eq_ok success
+    obtain ⟨last, tailRun, joined⟩ := ResultLemmas.bind_eq_ok rest
+    have equality := Result.ok_injective joined
+    subst calls
+    intro call mem
+    rcases List.mem_append.mp mem with inHead | inTail
+    · exact callForNet_closed containsPool containsSpender containsReceiver headRun call inHead
+    · exact ih tailRun call inTail
+
+/-- All debit and credit endpoints in a prepared journal are among the pool, spender and receiver. -/
+theorem buildJournal_closed {pool spender receiver : Party} {actions : Actions}
+    {allowance : Bool} {calls : List TokenCall} {parties : List Party}
+    (containsPool : pool ∈ parties) (containsSpender : spender ∈ parties)
+    (containsReceiver : receiver ∈ parties)
+    (success : buildJournal pool actions spender receiver allowance = ok calls) :
+    Closed parties calls := by
+  cases allowance with
+  | false =>
+    rw [prepared_direct_journal] at success
+    have equality := Result.ok_injective success
+    subst calls
+    intro call mem
+    rcases List.mem_append.mp mem with inSpend | inPool
+    · obtain ⟨entry, _, rfl⟩ := List.mem_map.mp inSpend
+      exact ⟨containsSpender, containsPool⟩
+    · obtain ⟨entry, _, rfl⟩ := List.mem_map.mp inPool
+      exact ⟨containsPool, containsReceiver⟩
+  | true =>
+    rw [prepared_allowance_journal] at success
+    obtain ⟨debits, _, rest⟩ := ResultLemmas.bind_eq_ok success
+    obtain ⟨net, _, callRun⟩ := ResultLemmas.bind_eq_ok rest
+    exact callsForNet_closed containsPool containsSpender containsReceiver callRun
+
+/-- Successful prepared settlement conserves balances over any duplicate-free set that
+contains the three participants in the source transfer route. -/
+theorem settlePrepared_conserves_parties {env next : EnvState} {actions : Actions}
+    {spender receiver : Party} {allowance : Bool} {parties : List Party}
+    (token : Party) (distinct : parties.Nodup)
+    (containsPool : env.ctx.contractId ∈ parties) (containsSpender : spender ∈ parties)
+    (containsReceiver : receiver ∈ parties)
+    (success : settlePrepared env actions spender receiver allowance = ok next) :
+    sumBalances token next.state.store parties = sumBalances token env.state.store parties :=
+  settlePrepared_conserves token distinct
+    (fun _ => buildJournal_closed containsPool containsSpender containsReceiver) success
+
 #assert_module_standard_axioms
 
 end

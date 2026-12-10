@@ -179,7 +179,7 @@
       ]
     },
     "prepared_conservation": {
-      "statement": "Successful prepared settlement conserves each modeled SAC token over a closed set of contract addresses.",
+      "statement": "Successful prepared settlement conserves each modeled SAC token over any duplicate-free set containing the pool, spender and receiver.",
       "endpoints": [
         "pool.submit",
         "pool.submit_with_allowance"
@@ -187,7 +187,7 @@
       "proofs": [
         {
           "module": "Proof",
-          "theorem": "BlendTokenMovesProof.settlePrepared_conserves"
+          "theorem": "BlendTokenMovesProof.settlePrepared_conserves_parties"
         }
       ],
       "regressions": [

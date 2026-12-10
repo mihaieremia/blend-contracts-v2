@@ -12,7 +12,7 @@ The projection receives prepared actions and outcomes for TTL, validation and st
 
 `buildJournal` runs the extracted transfer route on the prepared action maps. Its inputs are the pool ID, the action batch, the spender and receiver, and the allowance flag. `settlePrepared` takes the caller's common `EnvState`, derives the pool ID from it, and replays the resulting journal through the SAC host model. The projected source wrappers agree with this reusable step under their preparation and validation hypotheses.
 
-Successful settlement preserves the invocation context and each token's balance sum over a closed party list. Token replay also preserves every non-temporary slot disjoint from recorded SAC balance keys. In particular, if both prepared maps exclude the pool contract as a token ID, the step preserves the pool's non-temporary slots, including its persistent positions and reserves. This frame concerns only the transfer step. A separate commit can then update the pool slots intentionally.
+Successful settlement preserves the invocation context and each token's balance sum over a duplicate-free list containing the pool, spender, and receiver. Token replay also preserves every non-temporary slot disjoint from recorded SAC balance keys. In particular, if both prepared maps exclude the pool contract as a token ID, the step preserves the pool's non-temporary slots, including its persistent positions and reserves. This frame concerns only the transfer step. A separate commit can then update the pool slots intentionally.
 
 ## Reproduce
 
