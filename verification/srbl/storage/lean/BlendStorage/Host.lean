@@ -27,6 +27,12 @@ structure ReserveData where
 
 abbrev Slot := Storage.Slot Auth.ContractId RuntimeVal
 
+/-- Real SDK maps have distinct keys in ascending order. The list codec preserves order. -/
+def CanonicalPosition (p : Position) : Prop :=
+  p.liabilities.Pairwise (fun left right => left.1.val < right.1.val) ∧
+  p.collateral.Pairwise (fun left right => left.1.val < right.1.val) ∧
+  p.supply.Pairwise (fun left right => left.1.val < right.1.val)
+
 private def field (label : String) (value : RuntimeVal) : RuntimeVal × RuntimeVal :=
   (.symbol label.toUTF8, value)
 
@@ -250,6 +256,25 @@ theorem commitReserve_position_read_frame {env after : EnvState} {asset : Addres
     readPosition after user = readPosition env user :=
   HostBridge.storageGet_congr_slot (congrArg LedgerState.Context.storage (commitReserve_ctx written))
     (commitReserve_frame written (positionSlot env user) (position_reserve_slots_ne env user asset))
+
+private theorem write_only_changes_store {Value : Type} {codec : Codec Value} {env after : EnvState}
+    {key : Address} {value : Value} {threshold extendTo : UInt32}
+    (written : writeThenBump codec env key value threshold extendTo = ok after) :
+    after.state = { env.state with store := after.state.store } := by
+  obtain ⟨_, stored, bumped⟩ := write_parts written
+  obtain ⟨_, _, rfl⟩ := HostBridge.liftStorageError_env_ok stored
+  obtain ⟨_, _, rfl⟩ := HostBridge.liftStorageError_env_ok bumped
+  rfl
+
+theorem commit_only_changes_store {env after : EnvState} {user asset : Address} {value : Position}
+    {data : ReserveData} (written : commit env user asset value data = ok after) :
+    after.state = { env.state with store := after.state.store } := by
+  unfold commit at written
+  obtain ⟨_, wroteReserve, wrotePosition⟩ := bind_ok_inv written
+  have positionStep := write_only_changes_store (by exact wrotePosition)
+  have reserveStep := write_only_changes_store (by exact wroteReserve)
+  rw [positionStep]
+  rw [reserveStep]
 
 /-- The selected reserve and position both read back after a successful combined commit. -/
 theorem commit_readback {env after : EnvState} {user asset : Address} {value : Position}

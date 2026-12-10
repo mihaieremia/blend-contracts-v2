@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/storage/audit/Cargo.toml",
+  "lean": "verification/srbl/storage/lean",
+  "proof": "verification/srbl/storage/lean/BlendStorage/Host.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/pool.wasm",
+  "module": "BlendStorage",
+  "lean_modules": false,
+  "wasm_test": "test_srbl_storage_codec",
+  "assumptions": [
+    "This executable Lean bridge uses the SorobanLean persistent storage and transaction model. The source-sliced proof of the commit order lives in the separate srbl.storage.json manifest.",
+    "The projected keys and sorted symbol fields follow SDK 22.0.7 contracttype representations. Nested position maps must be canonical, and general SDK/Wasm correspondence is not certified by the codec roundtrips.",
+    "Readers return raw decoded values and do not simulate read-path TTL extension or reserve interest accrual. Commit functions model set followed by the corresponding production TTL bump.",
+    "The one-reserve commit takes already-prepared values. The native and Wasm tests compare concrete SDK storage encodings against the proposed value and key layouts independently of the Lean proof."
+  ],
+  "properties": [
+    {
+      "id": "position-codec-roundtrip",
+      "kind": "rule",
+      "statement": "Decoding the modeled position encoding returns the typed position.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.position_codec_roundtrip"
+    },
+    {
+      "id": "reserve-codec-roundtrip",
+      "kind": "rule",
+      "statement": "Decoding the modeled reserve encoding returns every typed reserve field.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.reserve_codec_roundtrip"
+    },
+    {
+      "id": "position-reserve-key-distinct",
+      "kind": "rule",
+      "statement": "Position and reserve keys name distinct persistent slots even when their addresses match.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.position_reserve_slots_ne"
+    },
+    {
+      "id": "position-storage-readback",
+      "kind": "rule",
+      "statement": "A successful position write and TTL bump expose exactly the committed position.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.commitPosition_readback"
+    },
+    {
+      "id": "reserve-storage-readback",
+      "kind": "rule",
+      "statement": "A successful reserve write and TTL bump expose exactly the committed reserve data.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.commitReserve_readback"
+    },
+    {
+      "id": "combined-storage-readback",
+      "kind": "rule",
+      "statement": "A successful reserve-before-position commit exposes both exact committed values.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.commit_readback"
+    },
+    {
+      "id": "combined-storage-frame",
+      "kind": "rule",
+      "statement": "A successful storage commit preserves every other storage entry, including other contracts' storage.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.commit_frame"
+    },
+    {
+      "id": "combined-storage-context",
+      "kind": "rule",
+      "statement": "A successful storage commit leaves the enclosing host context unchanged.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.commit_ctx"
+    },
+    {
+      "id": "combined-storage-state",
+      "kind": "rule",
+      "statement": "A successful storage commit changes only the host store field.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.commit_only_changes_store"
+    },
+    {
+      "id": "read-only-position-denied",
+      "kind": "rule",
+      "statement": "A read-only position footprint rejects the commit write.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.commitPosition_readonly_fails"
+    },
+    {
+      "id": "rollback-after-storage-failure",
+      "kind": "rule",
+      "statement": "A read-only position write after successful earlier effects and the reserve write aborts the atomic transaction and returns the original state.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendHostStorage.late_storage_failure_rolls_back"
+    }
+  ],
+  "package": "pool",
+  "statement_lock": "verification/srbl/storage/host-theorems.lock.json"
+}

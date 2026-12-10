@@ -29,3 +29,19 @@ srbl statements --manifest srbl.storage.json --out .srbl/storage-review
 cmp verification/srbl/storage/theorems.lock.json .srbl/storage-review/theorems.lock.json
 cargo test --locked -p test-suites --test test_srbl_share_accounting
 ```
+
+## Commit on the Soroban host state
+
+`BlendStorage.Host` provides a second storage bridge for composing one reserve and one user-position write with token and authorization effects on the same `SorobanLeanAeneas.EnvState`. It uses the SDK's persistent storage operations with the `Positions` and `ResData` tagged keys, preserve-order nested position maps, and sorted symbol fields for both stored structs. The independent native and Wasm codec tests read the actual ledger entries and compare the key vectors, field symbols, integer types and populated values.
+
+Lean proves both typed roundtrips, readback after set and TTL extension, the frame for every unrelated slot, and preservation of non-storage state and context. If earlier effects and the reserve write have succeeded and the user slot is read-only, `runAtomic` returns the input state. This proof includes the prior effects in that state rollback.
+
+The bridge takes prepared positions and reserve data. The position lists must satisfy `CanonicalPosition` to represent canonical SDK maps. The decoders check the field layouts and field types, and the reads expose raw values before any read-path TTL update or interest accrual. These checks do not establish all-input equivalence to the SDK's codecs, storage behavior or transaction implementation.
+
+From the same checkout and toolchain:
+
+```bash
+srbl statements --manifest srbl.host-storage.json --out .srbl/host-storage-review
+cmp verification/srbl/storage/host-theorems.lock.json .srbl/host-storage-review/theorems.lock.json
+cargo test --locked -p test-suites --test test_srbl_storage_codec
+```
