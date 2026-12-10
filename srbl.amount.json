@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/amount/audit/Cargo.toml",
+  "lean": "verification/srbl/amount/lean",
+  "proof": "verification/srbl/amount/lean/Proof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/pool.wasm",
+  "module": "BlendAmount",
+  "lean_modules": false,
+  "wasm_test": "wasm_endpoint",
+  "assumptions": [
+    "The audit crate imports Blend's validator and errors directly from the production source checkout.",
+    "Aeneas models the SDK panic macro as assertion failure without the Soroban contract error code.",
+    "The external Rust i128::is_negative method is modeled as a signed comparison; Env is unused by the shim.",
+    "Endpoint names record source call sites. These helper proofs do not cover the rest of the endpoint or Wasm execution."
+  ],
+  "properties": [
+    {
+      "id": "amount-sign",
+      "kind": "rule",
+      "statement": "The extracted validation helper returns the assertion result for whether the input is negative.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAmountProof.guard_matches_sign"
+    },
+    {
+      "id": "allowed-amount",
+      "kind": "rule",
+      "statement": "The validation helper succeeds exactly for nonnegative i128 amounts.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAmountProof.success_iff_nonnegative"
+    },
+    {
+      "id": "negative-rejected",
+      "kind": "rule",
+      "statement": "Every strictly negative i128 amount makes the validation helper fail.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendAmountProof.negative_amount_fails"
+    }
+  ],
+  "package": "pool",
+  "statement_lock": "verification/srbl/amount/theorems.lock.json"
+}

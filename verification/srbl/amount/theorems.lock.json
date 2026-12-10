@@ -1,0 +1,8 @@
+{
+  "format": "lean-expr-repr-v1",
+  "sha256": {
+    "BlendAmountProof.guard_matches_sign": "3f71971310e4a3af8578ee06071f5247a611f668addf0e4e711aee27abbc3f48",
+    "BlendAmountProof.negative_amount_fails": "bed245e47c8ba021845bacbe0369b0e65a7cb659b2074ade40f293beb16ee94b",
+    "BlendAmountProof.success_iff_nonnegative": "a5970eb7fe1150e45f16f36553210e76dcf2349e4d38c3501b93be3bb9c50438"
+  }
+}
