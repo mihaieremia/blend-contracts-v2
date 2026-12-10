@@ -1,0 +1,12 @@
+{
+  "format": "lean-expr-repr-v1",
+  "sha256": {
+    "BlendBackstopBalance.deposit_delta": "3ee87e1887ed0821bdda626959b626945bae8d443b8cbdacf6a05c09edcc084d",
+    "BlendBackstopBalance.deposit_queue_withdraw_reconciles": "e9f0182db21ef3272c8962cf5f2c2875aa3099a81209d5cccc73c176be0c31c8",
+    "BlendBackstopBalance.dequeue_delta": "3281d5062d63390329f44c51e7a368a770c4d84a2abda688969fa8fc84d8eaca",
+    "BlendBackstopBalance.queue_delta": "68c368edb5fe9e0f65c9dde8b956d2ebe91fbf6c732e0db317f05acc047b85d1",
+    "BlendBackstopBalance.withdraw_delta": "76c276373c93fdbb932dadd16c6a119e570a3d70ec9664dcda228cfa877db88d",
+    "BlendBackstopBalance.withdrawal_preserves_unqueued_shares": "4c3ecdf5fb6b15165a38458c9410f395b32b82815080af6ea9bba04632bfc3e6",
+    "BlendBackstopBalance.withdrawal_requires_covered_amounts": "b1de9e40af8a351b5041773db2f48fd331487c010dbd121e50c82d7128b2a980"
+  }
+}

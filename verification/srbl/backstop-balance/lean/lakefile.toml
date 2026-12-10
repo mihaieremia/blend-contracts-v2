@@ -1,0 +1,9 @@
+name = "BackstopBalanceAudit"
+defaultTargets = ["BackstopBalance"]
+
+[[require]]
+name = "soroban_lean_aeneas"
+path = "../../../../../soroban-lean/aeneas-bridge"
+
+[[lean_lib]]
+name = "BackstopBalance"

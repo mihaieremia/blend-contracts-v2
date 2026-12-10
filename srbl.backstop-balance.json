@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/backstop-balance/audit/Cargo.toml",
+  "lean": "verification/srbl/backstop-balance/lean",
+  "proof": "verification/srbl/backstop-balance/lean/Proof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/backstop.wasm",
+  "module": "BackstopBalance",
+  "lean_modules": false,
+  "wasm_test": "wasm_endpoint",
+  "assumptions": [
+    "The audit crate copies the PoolBalance declaration and four method bodies verbatim from Blend's source.",
+    "The SDK panic is represented by Aeneas assertion failure. Env is unused by the shim.",
+    "Proofs apply to successful local PoolBalance operations with checked i128 arithmetic. The token calls, pricing, storage, authorization, and transaction commit are outside this extraction.",
+    "Endpoint names record source call sites."
+  ],
+  "properties": [
+    {
+      "id": "deposit-delta",
+      "kind": "rule",
+      "statement": "Deposit adds exactly the supplied tokens and shares and preserves the queue.",
+      "endpoints": [
+        "deposit",
+        "donate"
+      ],
+      "theorem": "BlendBackstopBalance.deposit_delta"
+    },
+    {
+      "id": "withdraw-delta",
+      "kind": "rule",
+      "statement": "Withdrawal subtracts exactly the supplied tokens, shares and queued shares.",
+      "endpoints": [
+        "withdraw",
+        "draw"
+      ],
+      "theorem": "BlendBackstopBalance.withdraw_delta"
+    },
+    {
+      "id": "queue-delta",
+      "kind": "rule",
+      "statement": "Queueing changes only queued shares by the supplied amount.",
+      "endpoints": [
+        "queue_withdrawal"
+      ],
+      "theorem": "BlendBackstopBalance.queue_delta"
+    },
+    {
+      "id": "dequeue-delta",
+      "kind": "rule",
+      "statement": "Dequeueing changes only queued shares by the supplied amount.",
+      "endpoints": [
+        "dequeue_withdrawal"
+      ],
+      "theorem": "BlendBackstopBalance.dequeue_delta"
+    },
+    {
+      "id": "withdraw-free-shares",
+      "kind": "rule",
+      "statement": "A successful withdrawal preserves unqueued shares.",
+      "endpoints": [
+        "withdraw",
+        "draw"
+      ],
+      "theorem": "BlendBackstopBalance.withdrawal_preserves_unqueued_shares"
+    },
+    {
+      "id": "sequence-reconciles",
+      "kind": "rule",
+      "statement": "An equal successful deposit, queue and withdrawal restores the three local balance totals.",
+      "endpoints": [
+        "deposit",
+        "queue_withdrawal",
+        "withdraw"
+      ],
+      "theorem": "BlendBackstopBalance.deposit_queue_withdraw_reconciles"
+    },
+    {
+      "id": "withdraw-bounds",
+      "kind": "rule",
+      "statement": "Successful withdrawals require sufficient tokens, total shares, and queued shares.",
+      "endpoints": [
+        "withdraw",
+        "draw"
+      ],
+      "theorem": "BlendBackstopBalance.withdrawal_requires_covered_amounts"
+    }
+  ],
+  "package": "backstop",
+  "statement_lock": "verification/srbl/backstop-balance/theorems.lock.json"
+}
