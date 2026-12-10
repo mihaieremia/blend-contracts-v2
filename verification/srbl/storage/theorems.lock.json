@@ -1,0 +1,16 @@
+{
+  "format": "lean-expr-repr-v1",
+  "sha256": {
+    "BlendStorageProof.allowance_submit_commits": "a3434c2661914d1e9ee3eec50009b06783244d2ac03a8017571386428490387a",
+    "BlendStorageProof.commit_cache": "8ab29d59f480e5c86cb927e3fb2a7feb9919b42d711e6f39d1d98c342727efc1",
+    "BlendStorageProof.consecutive_submission_reads": "8926bd1e94c97cc29dd0f61c1b168a9fa46692dbdd10890d0ee73c6544fa20c1",
+    "BlendStorageProof.get_positions_reads_slot": "d9c978e60bcb35e75edac41f09df636798c5948b22501df1ef1ace2b4b18e699",
+    "BlendStorageProof.get_reserve_data_reads_slot": "b7cdf9da9c855756d0d147bbba60d284b3b2cc1833034ac2f7f812168f24af21",
+    "BlendStorageProof.next_submission_reads_commit": "2f4e84da8a0f9bc2a0587daba8ce8a09396bd19aca6bae0bcfb28f65a0d72572",
+    "BlendStorageProof.set_reserve_data_commits": "53e9c25cb38b4c3a6a8babe70a7b1a3a2c333a425f2c26190cdff3f5974ab90b",
+    "BlendStorageProof.set_user_positions_commits": "61f05a4a6e0d3a33cf91cdafce62fedb1b0bcfee3264a570a4faf4c681f3bc5a",
+    "BlendStorageProof.submit_commits": "647de2bee035a239fa496936858df065f95c068c217d9a579939a4eab23aab9c",
+    "BlendStorageProof.submit_prepared_succeeds": "efdffccd74aa201aeca9c0032bc461ea0d26ba0e8dc750fb6250f4aacedf7ea6",
+    "BlendStorageProof.unmarked_reserve_value_preserved": "b486132d630f8acb912e9794e1c3ac12e34a75eff4934ef69b2c9f4cb84f95c9"
+  }
+}

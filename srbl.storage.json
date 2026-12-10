@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/storage/audit/Cargo.toml",
+  "lean": "verification/srbl/storage/lean",
+  "proof": "verification/srbl/storage/lean/Proof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/pool.wasm",
+  "module": "BlendStorage",
+  "lean_modules": false,
+  "wasm_test": "test_srbl_share_accounting",
+  "assumptions": [
+    "The source slicer retains both production submit wrappers, execute_submit, the cached-reserve commit loop, the production user load/store, the reserve store, and the typed persistent get/set key selection.",
+    "Audit-only mutable Env threads the projected persistent values which production passes through an immutable Soroban handle. The SDK bindings are typed list maps and lists; host codecs, footprint, TTL, and rollback correspondence remain assumptions.",
+    "PreparedActions represents the post-action positions, cache and write list. Authentication, TTL calls, preflight checks and token transfers are modeled as successful and value-preserving for these slots.",
+    "Reserve readback refers to raw persisted ReserveData. The public get_reserve path can accrue interest after reading raw data."
+  ],
+  "properties": [
+    {
+      "id": "write-user-positions",
+      "kind": "rule",
+      "statement": "The translated writer stores the exact typed positions under the selected user key.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendStorageProof.set_user_positions_commits"
+    },
+    {
+      "id": "write-reserve-data",
+      "kind": "rule",
+      "statement": "The translated writer stores the exact typed reserve data under the selected asset key.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendStorageProof.set_reserve_data_commits"
+    },
+    {
+      "id": "get-user-position-slot",
+      "kind": "rule",
+      "statement": "The translated public get_positions returns the value in its selected persistent user slot.",
+      "endpoints": [
+        "get_positions"
+      ],
+      "theorem": "BlendStorageProof.get_positions_reads_slot"
+    },
+    {
+      "id": "get-raw-reserve-slot",
+      "kind": "rule",
+      "statement": "The translated raw reserve getter returns the value in its selected persistent reserve slot.",
+      "endpoints": [
+        "get_reserve"
+      ],
+      "theorem": "BlendStorageProof.get_reserve_data_reads_slot"
+    },
+    {
+      "id": "cache-commit-order",
+      "kind": "rule",
+      "statement": "The translated cached-reserve writer applies all marked cache entries in order.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendStorageProof.commit_cache"
+    },
+    {
+      "id": "submit-commit",
+      "kind": "rule",
+      "statement": "The translated submit body commits the prepared action result.",
+      "endpoints": [
+        "submit"
+      ],
+      "theorem": "BlendStorageProof.submit_commits"
+    },
+    {
+      "id": "allowance-submit-commit",
+      "kind": "rule",
+      "statement": "The translated submit_with_allowance body commits the prepared action result.",
+      "endpoints": [
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendStorageProof.allowance_submit_commits"
+    },
+    {
+      "id": "complete-cache-success",
+      "kind": "rule",
+      "statement": "With valid addresses and a complete prepared cache, the translated submission can succeed.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendStorageProof.submit_prepared_succeeds"
+    },
+    {
+      "id": "unmarked-reserve-frame",
+      "kind": "rule",
+      "statement": "A successful translated submission preserves the raw values for reserves absent from the write list, if selected reserves are keyed by their asset.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendStorageProof.unmarked_reserve_value_preserved"
+    },
+    {
+      "id": "read-next-call",
+      "kind": "rule",
+      "statement": "After a successful translated submission, the next user load and selected raw reserve read return the values committed by that submission.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendStorageProof.next_submission_reads_commit"
+    },
+    {
+      "id": "read-consecutive-calls",
+      "kind": "rule",
+      "statement": "Two successful translated submissions to the same user and selected reserve make their respective commits visible in order.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendStorageProof.consecutive_submission_reads"
+    }
+  ],
+  "package": "pool",
+  "statement_lock": "verification/srbl/storage/theorems.lock.json"
+}

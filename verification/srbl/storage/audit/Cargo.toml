@@ -1,0 +1,13 @@
+[package]
+name = "blend-storage-audit"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+soroban-sdk = { package = "soroban-sdk-aeneas-shim", path = "../../../../../soroban-lean/aeneas-bridge/rust/soroban-sdk-aeneas-shim" }
+
+[workspace]
