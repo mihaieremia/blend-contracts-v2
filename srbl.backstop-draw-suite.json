@@ -67,7 +67,19 @@
     "generated": [
       "verification/srbl/backstop-draw/lean/BlendBackstopDraw/Funs.lean",
       "verification/srbl/backstop-draw/lean/BlendBackstopDraw/Types.lean"
-    ]
+    ],
+    "inventories": {
+      "draw": {
+        "llbc": ".srbl/backstop-draw-extraction/contract.llbc",
+        "funs": "verification/srbl/backstop-draw/lean/BlendBackstopDraw/Funs.lean"
+      }
+    },
+    "roots": {
+      "backstop.draw": {
+        "inventory": "draw",
+        "rust": "blend_backstop_draw_audit::draw"
+      }
+    }
   },
   "statement_lock": "verification/srbl/backstop-draw/theorems.lock.json"
 }

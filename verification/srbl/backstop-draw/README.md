@@ -6,7 +6,7 @@ For a successful draw to a distinct recipient, Lean checks the selected pool's r
 
 The host model uses a typed per-pool balance map and assumes the authorization predicate and storage write permission supplied to it. The model omits TTL and represents Comet LP transfer as an equal debit and credit in the selected token. Transaction atomicity is checked against the model's success-only commit rule. The Wasm regression checks two withdrawals via the compiled `draw` endpoint and an expected overdraw rejection before the transfer, using local test authorizations.
 
-With pinned `srbl` and Aeneas, run `make` for the upstream test fixture artifacts. Then run the suite from the Blend root. Its fixture uses the three freshly built artifacts supplied by `srbl` at runtime.
+With pinned `srbl` and Aeneas, run `make` for the upstream test fixture artifacts. Then run the suite from the Blend root. The report links the Wasm `draw` export to the projected Rust entrypoint and records the opaque host calls. The fixture uses the three freshly built artifacts supplied by `srbl` at runtime.
 
 ```bash
 export RUSTUP_TOOLCHAIN=1.81.0
