@@ -50,15 +50,20 @@ fn assert_fill_auction_event_no_data(
 
 #[test]
 fn test_liquidations() {
-    assert_liquidations(false);
+    assert_liquidations(false, false);
 }
 
 #[test]
 fn test_liquidations_wasm() {
-    assert_liquidations(true);
+    assert_liquidations(true, false);
 }
 
-fn assert_liquidations(wasm: bool) {
+#[test]
+fn test_partial_liquidation_persists_conserved_shares_wasm() {
+    assert_liquidations(true, true);
+}
+
+fn assert_liquidations(wasm: bool, settlement_only: bool) {
     let fixture = create_fixture_with_data(wasm);
     let frodo = fixture.users.get(0).unwrap();
     let pool_fixture = &fixture.pools[0];
@@ -397,6 +402,72 @@ fn assert_liquidations(wasm: bool) {
     assert_eq!(unchanged_filler.liabilities, filler_positions.liabilities);
     assert_eq!(unchanged_filler.supply, filler_positions.supply);
 
+    if settlement_only {
+        let borrower_before = pool_fixture.pool.get_positions(&samwise);
+        let filler_before = pool_fixture.pool.get_positions(frodo);
+        let reserves = [TokenIndex::STABLE, TokenIndex::XLM, TokenIndex::WETH];
+        let reserve_data_before = reserves.map(|token| fixture.read_reserve_data(0, token));
+        let fill = vec![
+            &fixture.env,
+            Request {
+                request_type: RequestType::FillUserLiquidationAuction as u32,
+                address: samwise.clone(),
+                amount: 25,
+            },
+        ];
+        pool_fixture.pool.submit(frodo, frodo, frodo, &fill);
+
+        let borrower_after = pool_fixture.pool.get_positions(&samwise);
+        let filler_after = pool_fixture.pool.get_positions(frodo);
+        let remaining = pool_fixture.pool.get_auction(&0, &samwise);
+        assert_eq!(remaining.block, auction_data.block);
+        assert_eq!(remaining.bid.len(), auction_data.bid.len());
+        assert_eq!(remaining.lot.len(), auction_data.lot.len());
+
+        for token in [TokenIndex::STABLE, TokenIndex::XLM] {
+            let asset = &fixture.tokens[token].address;
+            let index = pool_fixture.reserves[&token];
+            let quoted = auction_data.bid.get_unchecked(asset.clone());
+            let moved = quoted.fixed_mul_ceil(2_500000, SCALAR_7).unwrap();
+            assert_eq!(remaining.bid.get_unchecked(asset.clone()), quoted - moved);
+            assert_eq!(
+                borrower_after.liabilities.get(index).unwrap_or(0),
+                borrower_before.liabilities.get(index).unwrap_or(0) - moved
+            );
+            assert_eq!(
+                filler_after.liabilities.get(index).unwrap_or(0),
+                filler_before.liabilities.get(index).unwrap_or(0) + moved
+            );
+        }
+
+        for token in [TokenIndex::XLM, TokenIndex::WETH] {
+            let asset = &fixture.tokens[token].address;
+            let index = pool_fixture.reserves[&token];
+            let quoted = auction_data.lot.get_unchecked(asset.clone());
+            let settled_base = quoted.fixed_mul_floor(2_500000, SCALAR_7).unwrap();
+            let moved = settled_base.fixed_mul_floor(5_000000, SCALAR_7).unwrap();
+            assert_eq!(
+                remaining.lot.get_unchecked(asset.clone()),
+                quoted - settled_base
+            );
+            assert_eq!(
+                borrower_after.collateral.get(index).unwrap_or(0),
+                borrower_before.collateral.get(index).unwrap_or(0) - moved
+            );
+            assert_eq!(
+                filler_after.collateral.get(index).unwrap_or(0),
+                filler_before.collateral.get(index).unwrap_or(0) + moved
+            );
+        }
+
+        for (token, before) in reserves.into_iter().zip(reserve_data_before) {
+            let after = fixture.read_reserve_data(0, token);
+            assert_eq!(after.b_supply, before.b_supply);
+            assert_eq!(after.d_supply, before.d_supply);
+        }
+        return;
+    }
+
     //fill user and interest liquidation
     let auct_type_1: u32 = 0;
     let auct_type_2: u32 = 2;
@@ -525,6 +596,8 @@ fn assert_liquidations(wasm: bool) {
                 .unwrap(),
         10i128.pow(9),
     );
+
+    assert!(pool_fixture.pool.try_get_auction(&0, &samwise).is_err());
 
     //tank eth price
     fixture.oracle.set_price_stable(&vec![
@@ -665,6 +738,8 @@ fn assert_liquidations(wasm: bool) {
         backstop_positions.liabilities.get(0).unwrap()
     );
     assert_eq!(xlm_bad_debt, backstop_positions.liabilities.get(1).unwrap());
+
+    assert!(pool_fixture.pool.try_get_auction(&0, &samwise).is_err());
 
     // validate that frodo cannot withdraw backstop deposits if bad debt exists
     let withdraw_result =

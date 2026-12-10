@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/liquidation-settlement/audit/Cargo.toml",
+  "lean": "verification/srbl/liquidation-settlement/lean",
+  "proof": "verification/srbl/liquidation-settlement/lean/Proof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/pool.wasm",
+  "module": "BlendSettlement",
+  "lean_modules": false,
+  "wasm_test": "wasm_endpoint",
+  "assumptions": [
+    "The extraction imports the original user and validator source and byte-copies the production fill helper with prepare.py.",
+    "The projected pool contains a single selected cached reserve. Emissions return successfully without mutating these projected share balances.",
+    "Modeled storage load supplies the selected liquidated user. Modeled store checks its position arguments.",
+    "The proof target is a partial liquidation with pre-scaled quotes. It excludes the full-fill bad-debt branch and actual host transaction execution."
+  ],
+  "properties": [
+    {
+      "id": "settlement",
+      "kind": "rule",
+      "statement": "Partial settlement forwards the same scaled lot and bid through the remove and add position operations, then writes the liquidated user's resulting positions.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendSettlementProof.partial_fill_pipeline"
+    },
+    {
+      "id": "cached-reserve-load",
+      "kind": "rule",
+      "statement": "Loading the selected address returns exactly the projected cached reserve.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendSettlementProof.selected_reserve_load"
+    },
+    {
+      "id": "store-arguments",
+      "kind": "rule",
+      "statement": "The projected borrower write acknowledges only the expected address and three position maps.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendSettlementProof.store_arguments_match"
+    },
+    {
+      "id": "single-reserve-trace",
+      "kind": "rule",
+      "statement": "For one positive collateral leg and one positive liability leg in the selected reserve, successful primitive operations and the write yield the same result through the extracted partial settlement.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendSettlementProof.partial_fill_single_reserve"
+    },
+    {
+      "id": "single-reserve-conservation",
+      "kind": "rule",
+      "statement": "The extracted projected partial fill wires the four successful share operations, decreases borrower positions and increases filler positions by the same amounts, and preserves both reserve share supply totals.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendSettlementProof.partial_fill_single_reserve_conserves_shares"
+    }
+  ],
+  "package": "pool",
+  "statement_lock": "verification/srbl/liquidation-settlement/theorems.lock.json"
+}
