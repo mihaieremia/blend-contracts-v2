@@ -1,0 +1,14 @@
+[package]
+name = "blend-liquidation-audit"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+cast = { version = "=0.3.0", default-features = false }
+sdk-shim = { package = "soroban-sdk-aeneas-shim", path = "../../../../../soroban-lean/aeneas-bridge/rust/soroban-sdk-aeneas-shim" }
+
+[workspace]

@@ -1,0 +1,10 @@
+{
+  "format": "lean-expr-repr-v1",
+  "sha256": {
+    "BlendLiquidationProof.auction_type_dispatch": "efd4b8fdeb504789d87347f73dbdd8098b169ec1a0c46a481df3c096aba1ac61",
+    "BlendLiquidationProof.auction_type_rejects_unknown": "405fc3ea0cf7054c9e13b882b32fb33e084127debe88122e9ec07161aa71e58b",
+    "BlendLiquidationProof.fill_rejects_outside_range": "75e9b344767174f57cec0c5710f5c05fd9aac0f6dc05d4bc72cc3a94989bfed4",
+    "BlendLiquidationProof.fill_rejects_self": "b3066c22ba3650544980ffa513e4bf2a93ae1fbd81e597aed460cc581d1a0c53",
+    "BlendLiquidationProof.successful_scale_has_percent_in_range": "41b82831b4a8a14caebc62fb10345b8711046c0a3c3d78c0d5470244267d8895"
+  }
+}

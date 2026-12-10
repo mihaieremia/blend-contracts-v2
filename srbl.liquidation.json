@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/liquidation/audit/Cargo.toml",
+  "lean": "verification/srbl/liquidation/lean",
+  "proof": "verification/srbl/liquidation/lean/Proof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/pool.wasm",
+  "module": "BlendLiquidation",
+  "lean_modules": false,
+  "wasm_test": "wasm_endpoint",
+  "assumptions": [
+    "The audit crate imports the original pool auction source from the production checkout.",
+    "The guard proofs cover the extracted dispatch and percentage checks independent of unmodeled SDK operations and auction accounting.",
+    "The shim represents SDK panic as extraction failure without preserving the contract error code."
+  ],
+  "properties": [
+    {
+      "id": "fill-range",
+      "kind": "rule",
+      "statement": "The extracted auction scaling helper rejects a filled percentage outside 1 through 100.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendLiquidationProof.fill_rejects_outside_range"
+    },
+    {
+      "id": "auction-type-dispatch",
+      "kind": "rule",
+      "statement": "The extracted auction type decoder maps 0, 1, and 2 to user liquidation, bad debt, and interest respectively.",
+      "endpoints": [
+        "new_auction",
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendLiquidationProof.auction_type_dispatch"
+    },
+    {
+      "id": "auction-type-invalid",
+      "kind": "rule",
+      "statement": "The extracted auction type decoder rejects every other u32 discriminator.",
+      "endpoints": [
+        "new_auction",
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendLiquidationProof.auction_type_rejects_unknown"
+    },
+    {
+      "id": "fill-success-range",
+      "kind": "rule",
+      "statement": "A successful extracted scale has a percentage from 1 to 100 inclusive. This bound applies after the caller converts the amount to u64.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendLiquidationProof.successful_scale_has_percent_in_range"
+    },
+    {
+      "id": "fill-distinct-user",
+      "kind": "rule",
+      "statement": "For equal modeled addresses, the extracted fill rejects before it reads auction state.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance",
+        "flash_loan"
+      ],
+      "theorem": "BlendLiquidationProof.fill_rejects_self"
+    }
+  ],
+  "package": "pool",
+  "statement_lock": "verification/srbl/liquidation/theorems.lock.json"
+}

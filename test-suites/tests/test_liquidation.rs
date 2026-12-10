@@ -50,7 +50,16 @@ fn assert_fill_auction_event_no_data(
 
 #[test]
 fn test_liquidations() {
-    let fixture = create_fixture_with_data(false);
+    assert_liquidations(false);
+}
+
+#[test]
+fn test_liquidations_wasm() {
+    assert_liquidations(true);
+}
+
+fn assert_liquidations(wasm: bool) {
+    let fixture = create_fixture_with_data(wasm);
     let frodo = fixture.users.get(0).unwrap();
     let pool_fixture = &fixture.pools[0];
 
@@ -315,6 +324,79 @@ fn test_liquidations() {
 
     //let 100 blocks pass to scale up the modifier
     fixture.jump_with_sequence(101 * 5);
+    let empty_assets = vec![&fixture.env];
+    assert_eq!(
+        pool_fixture
+            .pool
+            .try_new_auction(&3, &samwise, &empty_assets, &empty_assets, &100)
+            .err(),
+        Some(Ok(Error::from_contract_error(1200))),
+    );
+
+    let (receiver, _) = create_flashloan_receiver(&fixture.env);
+    let flash_loan = FlashLoan {
+        contract: receiver,
+        asset: fixture.tokens[TokenIndex::STABLE].address.clone(),
+        amount: 1,
+    };
+    let filler_positions = pool_fixture.pool.get_positions(frodo);
+
+    for amount in [0, 101] {
+        let invalid_fill = vec![
+            &fixture.env,
+            Request {
+                request_type: RequestType::FillUserLiquidationAuction as u32,
+                address: samwise.clone(),
+                amount,
+            },
+        ];
+        assert_eq!(
+            pool_fixture
+                .pool
+                .try_submit(&frodo, &frodo, &frodo, &invalid_fill)
+                .err(),
+            Some(Ok(Error::from_contract_error(1200))),
+        );
+        assert_eq!(
+            pool_fixture
+                .pool
+                .try_submit_with_allowance(&frodo, &frodo, &frodo, &invalid_fill)
+                .err(),
+            Some(Ok(Error::from_contract_error(1200))),
+        );
+        assert_eq!(
+            pool_fixture
+                .pool
+                .try_flash_loan(frodo, &flash_loan, &invalid_fill)
+                .err(),
+            Some(Ok(Error::from_contract_error(1200))),
+        );
+    }
+
+    let self_fill = vec![
+        &fixture.env,
+        Request {
+            request_type: RequestType::FillUserLiquidationAuction as u32,
+            address: samwise.clone(),
+            amount: 25,
+        },
+    ];
+    assert_eq!(
+        pool_fixture
+            .pool
+            .try_submit(&samwise, &samwise, &samwise, &self_fill)
+            .err(),
+        Some(Ok(Error::from_contract_error(1211))),
+    );
+    let unchanged_auction = pool_fixture.pool.get_auction(&0, &samwise);
+    assert_eq!(unchanged_auction.bid, auction_data.bid);
+    assert_eq!(unchanged_auction.lot, auction_data.lot);
+    assert_eq!(unchanged_auction.block, auction_data.block);
+    let unchanged_filler = pool_fixture.pool.get_positions(frodo);
+    assert_eq!(unchanged_filler.collateral, filler_positions.collateral);
+    assert_eq!(unchanged_filler.liabilities, filler_positions.liabilities);
+    assert_eq!(unchanged_filler.supply, filler_positions.supply);
+
     //fill user and interest liquidation
     let auct_type_1: u32 = 0;
     let auct_type_2: u32 = 2;
@@ -1181,7 +1263,16 @@ fn test_user_restore_position_and_delete_liquidation() {
 
 #[test]
 fn test_stale_liquidation_deletion() {
-    let fixture = create_fixture_with_data(false);
+    assert_stale_liquidation_deletion(false);
+}
+
+#[test]
+fn test_stale_liquidation_deletion_wasm() {
+    assert_stale_liquidation_deletion(true);
+}
+
+fn assert_stale_liquidation_deletion(wasm: bool) {
+    let fixture = create_fixture_with_data(wasm);
     let pool_fixture = &fixture.pools[0];
 
     // Create a user
