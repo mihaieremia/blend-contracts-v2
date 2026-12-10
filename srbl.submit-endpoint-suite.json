@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "lean": "verification/srbl/submit-endpoint/lean",
+  "contracts": {
+    "pool_factory": {
+      "package": "pool-factory",
+      "artifact": "pool_factory.wasm"
+    },
+    "backstop": {
+      "package": "backstop",
+      "artifact": "backstop.wasm"
+    },
+    "pool": {
+      "package": "pool",
+      "artifact": "pool.wasm"
+    }
+  },
+  "regressions": {
+    "single_supply": {
+      "package": "test-suites",
+      "target": "test_srbl_supply_preparation",
+      "case": "wasm_single_supply_uses_amount_and_rounds_shares_down"
+    }
+  },
+  "properties": {
+    "raw_supply": {
+      "statement": "A successful submission starts with one raw Supply request and follows the extracted preparation, token replay, two storage writes, and readback.",
+      "endpoints": [
+        "pool.submit",
+        "pool.submit_with_allowance"
+      ],
+      "proofs": [
+        {
+          "module": "EndpointProof",
+          "theorem": "BlendSubmitEndpointProof.raw_supply_settles_and_commits"
+        }
+      ],
+      "regressions": [
+        "single_supply"
+      ]
+    },
+    "sac_conservation": {
+      "statement": "A successful submission conserves the modeled SAC balance sum from entry through final commit over a closed set of contract addresses.",
+      "endpoints": [
+        "pool.submit",
+        "pool.submit_with_allowance"
+      ],
+      "proofs": [
+        {
+          "module": "EndpointProof",
+          "theorem": "BlendSubmitEndpointProof.raw_supply_conserves_sac"
+        }
+      ],
+      "regressions": [
+        "single_supply"
+      ]
+    },
+    "failure_atomic": {
+      "statement": "A failed projected submission returns the original common ledger state.",
+      "endpoints": [
+        "pool.submit",
+        "pool.submit_with_allowance"
+      ],
+      "proofs": [
+        {
+          "module": "EndpointProof",
+          "theorem": "BlendSubmitEndpointProof.failure_restores_ledger"
+        }
+      ],
+      "regressions": [
+        "single_supply"
+      ]
+    },
+    "late_position_failure": {
+      "statement": "A read-only position slot rolls back earlier successful settlement and a staged reserve write in either projected endpoint.",
+      "endpoints": [
+        "pool.submit",
+        "pool.submit_with_allowance"
+      ],
+      "proofs": [
+        {
+          "module": "EndpointProof",
+          "theorem": "BlendSubmitEndpointProof.late_position_write_failure_rolls_back"
+        }
+      ],
+      "regressions": [
+        "single_supply"
+      ]
+    }
+  },
+  "assumptions": [
+    "The projection covers one ordinary Supply on a reserve already current at the ledger timestamp, with no configured supply emissions entry. Other requests and policies are outside this model.",
+    "Principals and the asset use contract addresses, with SAC token semantics. Pool configuration, reserve configuration and auction presence use the modeled Soroban storage and TTL behavior.",
+    "The model uses canonical position maps, the existing checked fixed-point semantics, and the explicit Soroban authorization, token and transaction models. Correspondence with the deployed host and token implementation remains an assumption."
+  ],
+  "extraction": {
+    "driver": "verification/srbl/submit-endpoint/regenerate.sh",
+    "generated": [
+      "verification/srbl/submit-endpoint/lean/BlendSubmitEndpoint/Funs.lean",
+      "verification/srbl/submit-endpoint/lean/BlendSubmitEndpoint/Types.lean",
+      "verification/srbl/request-preparation/lean/BlendPreparation/Funs.lean",
+      "verification/srbl/request-preparation/lean/BlendPreparation/Types.lean",
+      "verification/srbl/transfers/lean/BlendTokenMoves/Funs.lean",
+      "verification/srbl/transfers/lean/BlendTokenMoves/Types.lean"
+    ],
+    "inventories": {
+      "submit": {
+        "llbc": ".srbl/submit-endpoint-extraction/contract.llbc",
+        "funs": "verification/srbl/submit-endpoint/lean/BlendSubmitEndpoint/Funs.lean"
+      },
+      "prep": {
+        "llbc": ".srbl/submit-preparation-extraction/contract.llbc",
+        "funs": "verification/srbl/request-preparation/lean/BlendPreparation/Funs.lean"
+      },
+      "transfer": {
+        "llbc": ".srbl/token-transfer-extraction/contract.llbc",
+        "funs": "verification/srbl/transfers/lean/BlendTokenMoves/Funs.lean"
+      }
+    },
+    "roots": {
+      "pool.submit": {
+        "inventory": "submit",
+        "rust": "blend_submit_endpoint_audit::submit"
+      },
+      "pool.submit_with_allowance": {
+        "inventory": "submit",
+        "rust": "blend_submit_endpoint_audit::submit_with_allowance"
+      }
+    }
+  },
+  "statement_lock": "verification/srbl/submit-endpoint/theorems.lock.json"
+}

@@ -1,0 +1,9 @@
+{
+  "format": "lean-expr-repr-v1",
+  "sha256": {
+    "BlendSubmitEndpointProof.failure_restores_ledger": "c35f6d2df5ba8a1f5a4f53e2b6052f9a4a0c322e3b8160a51e2e1e46a72e9924",
+    "BlendSubmitEndpointProof.late_position_write_failure_rolls_back": "2eda3ab136f31b3d00d0dba5cd81c58e459589e3a9d72b4101242493c2996121",
+    "BlendSubmitEndpointProof.raw_supply_conserves_sac": "a6d41bcc5e443d0294a7e1450eaaa9cac3a7c5fb8695f2ba2db78de5a62aceeb",
+    "BlendSubmitEndpointProof.raw_supply_settles_and_commits": "b3bef64533fce08a7543c3f3063286c97cd92fb352c475d35909fe00a12c4842"
+  }
+}

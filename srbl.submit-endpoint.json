@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/submit-endpoint/audit/Cargo.toml",
+  "lean": "verification/srbl/submit-endpoint/lean",
+  "proof": "verification/srbl/submit-endpoint/lean/EndpointProof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/pool.wasm",
+  "module": "BlendSubmitEndpoint",
+  "lean_modules": false,
+  "wasm_test": "wasm_endpoint",
+  "assumptions": [
+    "The projection covers one ordinary Supply on a reserve already current at the ledger timestamp, with no configured supply emissions entry. Other requests and policies are outside this model.",
+    "Principals and the asset use contract addresses, with SAC token semantics. Pool configuration, reserve configuration and auction presence use the modeled Soroban storage and TTL behavior.",
+    "The model uses canonical position maps, the existing checked fixed-point semantics, and the explicit Soroban authorization, token and transaction models. Correspondence with the deployed host and token implementation remains an assumption."
+  ],
+  "properties": [
+    {
+      "id": "raw-supply",
+      "kind": "rule",
+      "statement": "A successful submission starts with one raw Supply request and follows the extracted preparation, token replay, two storage writes, and readback.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendSubmitEndpointProof.raw_supply_settles_and_commits"
+    },
+    {
+      "id": "sac-conservation",
+      "kind": "rule",
+      "statement": "A successful submission conserves the modeled SAC balance sum from entry through final commit over a closed set of contract addresses.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendSubmitEndpointProof.raw_supply_conserves_sac"
+    },
+    {
+      "id": "failure-atomic",
+      "kind": "rule",
+      "statement": "A failed projected submission returns the original common ledger state.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendSubmitEndpointProof.failure_restores_ledger"
+    },
+    {
+      "id": "late-position-failure",
+      "kind": "rule",
+      "statement": "A read-only position slot rolls back earlier successful settlement and a staged reserve write in either projected endpoint.",
+      "endpoints": [
+        "submit",
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendSubmitEndpointProof.late_position_write_failure_rolls_back"
+    }
+  ],
+  "package": "pool",
+  "statement_lock": "verification/srbl/submit-endpoint/theorems.lock.json"
+}

@@ -1,0 +1,24 @@
+name = "BlendSubmitEndpointAudit"
+defaultTargets = ["BlendSubmitEndpoint"]
+
+[[require]]
+name = "soroban_lean_aeneas"
+path = "../../../../../soroban-lean/aeneas-bridge"
+
+[[require]]
+name = "BlendStorageAudit"
+path = "../../storage/lean"
+
+[[require]]
+name = "BlendTokenMovesAudit"
+path = "../../transfers/lean"
+
+[[require]]
+name = "BlendPreparationAudit"
+path = "../../request-preparation/lean"
+
+[[lean_lib]]
+name = "BlendSubmitEndpoint"
+
+[[lean_lib]]
+name = "EndpointProof"
