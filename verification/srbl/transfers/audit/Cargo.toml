@@ -1,0 +1,17 @@
+[package]
+name = "blend-token-moves-audit"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+soroban-sdk = { package = "soroban-sdk-aeneas-shim", path = "../../../../../soroban-lean/aeneas-bridge/rust/soroban-sdk-aeneas-shim" }
+
+[build-dependencies]
+quote = "=1.0.37"
+syn = { version = "=2.0.90", features = ["extra-traits", "full", "visit-mut"] }
+
+[workspace]

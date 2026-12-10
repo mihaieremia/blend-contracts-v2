@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "contract": "Cargo.toml",
+  "audit": "verification/srbl/transfers/audit/Cargo.toml",
+  "lean": "verification/srbl/transfers/lean",
+  "proof": "verification/srbl/transfers/lean/Proof.lean",
+  "wasm": "target/wasm32-unknown-unknown/release/pool.wasm",
+  "module": "BlendTokenMoves",
+  "lean_modules": false,
+  "wasm_test": "wasm_endpoint",
+  "assumptions": [
+    "The build script reads and projects the bodies of both public submit routes, execute_submit, and both transfer helpers from the pinned production checkout.",
+    "The projection replaces token invocations with a typed journal and turns consuming map iteration into read iteration on the selected map representation.",
+    "The traversal uses list-backed SDK maps. Their ordering and contents are modeled. Checked i128 arithmetic is retained.",
+    "TTL, validation, and storage phases are abstract gates. The prepared action maps and modeled position count are inputs. Entrypoint authorization is assumed successful during planning.",
+    "The token journal is replayed with nested Stellar Asset transfer and transferFrom semantics for contract addresses, including authorization and allowance checks. Arbitrary custom token implementations and account or muxed addresses are outside this model.",
+    "Atomic commit and rollback are provided by the Soroban host model. The projected journal does not model storage or event equivalence outside token replay.",
+    "The actual Wasm regressions cover concrete successful direct and net allowance batches plus sequential failing token batches. They do not prove every possible endpoint state."
+  ],
+  "properties": [
+    {
+      "id": "direct-journal",
+      "kind": "rule",
+      "statement": "The projected direct endpoint schedules gross sender and receiver legs in source order.",
+      "endpoints": [
+        "submit"
+      ],
+      "theorem": "BlendTokenMovesProof.submit_journal_exact"
+    },
+    {
+      "id": "allowance-route",
+      "kind": "rule",
+      "statement": "The projected allowance endpoint selects the source netting helper.",
+      "endpoints": [
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendTokenMovesProof.submit_allowance_dispatch"
+    },
+    {
+      "id": "direct-conservation",
+      "kind": "rule",
+      "statement": "Successful modeled direct submit token replay conserves each token over closed contract address sets.",
+      "endpoints": [
+        "submit"
+      ],
+      "theorem": "BlendTokenMovesProof.submit_conserves"
+    },
+    {
+      "id": "allowance-conservation",
+      "kind": "rule",
+      "statement": "Successful modeled allowance submit token replay conserves each token over closed contract address sets.",
+      "endpoints": [
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendTokenMovesProof.submit_allowance_conserves"
+    },
+    {
+      "id": "direct-rollback",
+      "kind": "rule",
+      "statement": "A failing modeled direct settle preserves the initial modeled ledger state.",
+      "endpoints": [
+        "submit"
+      ],
+      "theorem": "BlendTokenMovesProof.submit_failure_is_atomic"
+    },
+    {
+      "id": "allowance-rollback",
+      "kind": "rule",
+      "statement": "A failing modeled allowance settle preserves the initial modeled ledger state.",
+      "endpoints": [
+        "submit_with_allowance"
+      ],
+      "theorem": "BlendTokenMovesProof.submit_allowance_failure_is_atomic"
+    }
+  ],
+  "package": "pool",
+  "statement_lock": "verification/srbl/transfers/theorems.lock.json"
+}

@@ -1,0 +1,11 @@
+{
+  "format": "lean-expr-repr-v1",
+  "sha256": {
+    "BlendTokenMovesProof.submit_allowance_conserves": "105bdb7e36cd93fbe06dd0c455176b9870bf1fe2241153d0af364d80b452b3bb",
+    "BlendTokenMovesProof.submit_allowance_dispatch": "043010c2ed2518f3f6e3f2d8707cdf41a77516c467d79ba0e03ae18dd4c48815",
+    "BlendTokenMovesProof.submit_allowance_failure_is_atomic": "737aa8661efa35f5ea4ab83519e0ab4b57aa968783c94afd2fffe813aac9660c",
+    "BlendTokenMovesProof.submit_conserves": "500946dd1994166baf75c49fe961e0431bb62fe8dad187988a33c708be1163d8",
+    "BlendTokenMovesProof.submit_failure_is_atomic": "8ca646d9bf99aa8bcf8e72de35949e9f45dd89676af5aec50725643950978a85",
+    "BlendTokenMovesProof.submit_journal_exact": "6519642560278458700077cca4f4c83a9ebcfc8e5c69ca7f63f13cab8d212c36"
+  }
+}

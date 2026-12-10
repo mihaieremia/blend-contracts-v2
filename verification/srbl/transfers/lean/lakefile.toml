@@ -1,0 +1,12 @@
+name = "BlendTokenMovesAudit"
+defaultTargets = ["BlendTokenMoves"]
+
+[[require]]
+name = "soroban_lean_aeneas"
+path = "../../../../../soroban-lean/aeneas-bridge"
+
+[[lean_lib]]
+name = "BlendTokenMoves"
+
+[[lean_lib]]
+name = "Proof"
