@@ -1,0 +1,15 @@
+{
+  "format": "lean-expr-repr-v1",
+  "sha256": {
+    "BlendSharesProof.asset_to_b_ceil": "2a77f6216e8d13f3cbe04da11da8d38a2ae31f77aef2bd488a14c43659e5faf5",
+    "BlendSharesProof.asset_to_b_floor": "b3c7fc50670b932d0cc174fd441380e93f4c7fecdad0fbfbe8636089a9d969a1",
+    "BlendSharesProof.asset_to_d_ceil": "bac472d86f085cb96c867256a7c4b2a1dbddb1f43b3bdb761c9e04a6d9c2c1c2",
+    "BlendSharesProof.asset_to_d_floor": "6e970c962c2ff880440aa9ae4d461da98edebdbb3022c79cb3beb94b33da830f",
+    "BlendSharesProof.b_floor_roundtrip_le": "0e1cacd1c933105379107f95177433eefe9a720908dac62b741329b388cdb1a0",
+    "BlendSharesProof.b_to_asset_floor": "51f1810f0d34312470123a541fa74deb87f80ee1d46f5226c02cf5d5ea2141f5",
+    "BlendSharesProof.b_token_rounding_gap": "4acb2afaa90e35819aec8475c99754d94bc950fff38a3dc6d8fbf010ab50c655",
+    "BlendSharesProof.d_ceil_roundtrip_ge": "42d89be8f70b80e5a20832cff620fe54a6c84bc88b9db4495e845af02eace198",
+    "BlendSharesProof.d_to_asset_ceil": "dba107f64afcffbee73fe51d036dfb583ab6529419323cd88cef5b6108cd49c5",
+    "BlendSharesProof.d_token_rounding_gap": "9aa5d92f237c9a1fe529cfe041d8380249791c2e6ec1ac90e083977e1c3fde69"
+  }
+}

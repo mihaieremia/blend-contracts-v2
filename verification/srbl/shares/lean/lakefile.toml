@@ -1,0 +1,9 @@
+name = "BlendSharesAudit"
+defaultTargets = ["BlendShares"]
+
+[[require]]
+name = "soroban_lean_aeneas"
+path = "../../../../../soroban-lean/aeneas-bridge"
+
+[[lean_lib]]
+name = "BlendShares"
